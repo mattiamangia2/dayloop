@@ -1,19 +1,13 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { useUI } from '../ui'
-import { MONTHS, addDays, dayOfYear, daysInMonth, longDate, toKey } from '../dates'
+import { MONTHS, addDays, dayOfYear, longDate } from '../dates'
 import { dayStats, earliest, groupLongest, groupStreak, habitLongest, habitStreak, milestones, totals } from '../stats'
 import { Icon } from '../icons'
+import { YearLoop } from '../components/YearLoop'
+import { PosterModal } from '../components/PosterModal'
 
 const ACCENT = '#ff8a5c'
-
-function level(r: number): number {
-  if (r <= 0) return 0
-  if (r < 0.34) return 30
-  if (r < 0.67) return 55
-  if (r < 1) return 78
-  return 100
-}
 
 export function Year() {
   const { state } = useStore()
@@ -24,6 +18,8 @@ export function Year() {
   const [year, setYear] = useState(thisYear)
   const [filter, setFilter] = useState<string>('all')
   const [replay, setReplay] = useState<number | null>(null)
+  const [picked, setPicked] = useState<string | null>(null)
+  const [poster, setPoster] = useState(false)
   const raf = useRef<number>()
 
   const habits = filter === 'all' ? state.habits : state.habits.filter((h) => h.id === filter)
@@ -35,7 +31,7 @@ export function Year() {
   const data = useMemo(() => {
     const cells: Record<string, number | null> = {}
     const months = Array.from({ length: 12 }, () => ({ due: 0, done: 0 }))
-    let activeDays = 0
+    let perfectDays = 0
     let trackedDays = 0
     let due = 0
     let done = 0
@@ -46,7 +42,7 @@ export function Year() {
         continue
       }
       trackedDays++
-      if (s.done > 0) activeDays++
+      if (s.done === s.due) perfectDays++
       due += s.due
       done += s.done
       const m = Number(d.slice(5, 7)) - 1
@@ -54,7 +50,7 @@ export function Year() {
       months[m].done += s.done
       cells[d] = s.done / s.due
     }
-    return { cells, months, activeDays, trackedDays, due, done }
+    return { cells, months, perfectDays, trackedDays, due, done }
   }, [state, habits, y0, yEnd])
 
   const streakNow = useMemo(() => {
@@ -63,9 +59,8 @@ export function Year() {
   }, [state, habits, filter, today, year, thisYear])
 
   const streakBest = useMemo(() => {
-    if (filter === 'all') return groupLongest(state, habits, yEnd, first && first > y0 ? first : y0)
-    return habits[0] ? habitLongest(state, habits[0], yEnd) : 0
-  }, [state, habits, filter, yEnd, y0, first])
+    return groupLongest(state, habits, yEnd, first && first > y0 ? first : y0)
+  }, [state, habits, yEnd, y0, first])
 
   const t = useMemo(() => totals(state, today), [state, today])
   const best = useMemo(
@@ -80,6 +75,7 @@ export function Year() {
       setReplay(null)
       return
     }
+    setPicked(null)
     const start = performance.now()
     const dur = 3200
     const tick = (now: number) => {
@@ -93,40 +89,81 @@ export function Year() {
   useEffect(() => () => cancelAnimationFrame(raf.current!), [])
 
   const rate = data.due ? data.done / data.due : null
-  const maxMonth = 1
+  const bestMonth = data.months.reduce<{ i: number; r: number } | null>((b, m, i) => {
+    const r = m.due ? m.done / m.due : -1
+    return r >= 0 && (!b || r > b.r) ? { i, r } : b
+  }, null)
+  const pickedValue = picked ? data.cells[picked] : undefined
+
+  const posterData = useMemo(() => {
+    const all = filter === 'all'
+    const n = data.perfectDays
+    const facts = [`${n} ${all ? 'perfect ' : ''}day${n === 1 ? '' : 's'}${all ? '' : ' done'}`]
+    if (streakBest > 1) facts.push(`${streakBest} in a row`)
+    return { year, cells: data.cells, rate, label: all ? 'of habits done' : habits[0]?.name ?? '', facts }
+  }, [data, filter, habits, rate, streakBest, year])
+  const closePoster = useCallback(() => setPoster(false), [])
+
+  const changeYear = (y: number) => {
+    setPicked(null)
+    setYear(y)
+  }
 
   return (
     <div className="layout">
+      {poster && <PosterModal data={posterData} color={color} onClose={closePoster} />}
       <div className="stack">
-        <section className="panel">
-          <div className="row-between head">
-            <div className="year-title">
-              <div className="year-switch">
-                <button className="icon-btn round sm" disabled={year <= firstYear} onClick={() => setYear(year - 1)} aria-label="Previous year">
-                  <Icon name="chevronLeft" size={14} />
-                </button>
-                <h1 className="title huge">{year}</h1>
-                <button className="icon-btn round sm" disabled={year >= thisYear} onClick={() => setYear(year + 1)} aria-label="Next year">
-                  <Icon name="chevronRight" size={14} />
-                </button>
-              </div>
-              <div>
-                <div className="kicker">
-                  {y0} → {yEnd} · day {lastDoy}
-                </div>
-                <div className="small">
-                  <b className="num">{data.activeDays}</b> <span className="dim">days done {year === thisYear ? 'this year' : `in ${year}`}</span>
-                </div>
-              </div>
-            </div>
-            <button className="btn light" onClick={play}>
-              <Icon name={replay != null ? 'pause' : 'play'} size={14} /> {replay != null ? 'Stop' : 'Replay the year'}
+        <section className="year-main">
+          <div className="year-switch">
+            <button className="icon-btn round" disabled={year <= firstYear} onClick={() => changeYear(year - 1)} aria-label="Previous year">
+              <Icon name="chevronLeft" size={18} />
+            </button>
+            <h1 className="title">{year}</h1>
+            <button className="icon-btn round" disabled={year >= thisYear} onClick={() => changeYear(year + 1)} aria-label="Next year">
+              <Icon name="chevronRight" size={18} />
             </button>
           </div>
 
+          <YearLoop year={year} cells={data.cells} today={today} until={replay} color={color} selected={picked} onSelect={setPicked}>
+            {picked ? (
+              <>
+                <b className="yloop-big">{pickedValue == null ? '–' : `${Math.round(pickedValue * 100)}%`}</b>
+                <span className="dim">{longDate(picked).replace(/^(\w{3})\w*,? /, '$1 ').replace(/(\d+ \w{3})\w*$/, '$1')}</span>
+              </>
+            ) : (
+              <>
+                <b className="yloop-big">{rate == null ? '–' : `${Math.round(rate * 100)}%`}</b>
+                <span className="dim">{filter === 'all' ? 'of habits done' : habits[0]?.name}</span>
+              </>
+            )}
+          </YearLoop>
+
+          <div className="year-actions">
+            {picked ? (
+              <>
+                <button className="btn primary" onClick={() => openDay(picked)}>
+                  Open this day
+                </button>
+                <button className="btn" onClick={() => setPicked(null)}>
+                  Back to the year
+                </button>
+              </>
+            ) : (
+              <>
+                <button className="btn" onClick={play}>
+                  <Icon name={replay != null ? 'pause' : 'play'} size={16} /> {replay != null ? 'Stop' : 'Replay the year'}
+                </button>
+                <button className="btn primary" disabled={rate == null} onClick={() => setPoster(true)}>
+                  Make a poster
+                </button>
+              </>
+            )}
+          </div>
+          <p className="dim year-hint">One line for each day, longer on full days. Tap the circle to pick a day.</p>
+
           <div className="filters">
-            <button className={`fchip ${filter === 'all' ? 'on' : ''}`} onClick={() => setFilter('all')}>
-              All habits
+            <button className={`fchip ${filter === 'all' ? 'on' : ''}`} onClick={() => setFilter('all')} aria-pressed={filter === 'all'}>
+              All
             </button>
             {state.habits.map((h) => (
               <button
@@ -134,58 +171,29 @@ export function Year() {
                 className={`fchip ${filter === h.id ? 'on' : ''}`}
                 style={{ ['--c' as string]: h.color }}
                 onClick={() => setFilter(h.id)}
+                aria-label={h.name}
+                aria-pressed={filter === h.id}
+                title={h.name}
               >
-                <Icon name={h.icon} size={13} /> {h.name}
+                <Icon name={h.icon} size={20} />
+                {filter === h.id && <span>{h.name}</span>}
               </button>
             ))}
           </div>
 
-          <div className="wall-scroll">
-            <div className="wall" style={{ ['--c' as string]: color }}>
-              <span />
-              {Array.from({ length: 31 }, (_, i) => (
-                <span key={i} className="wall-col kicker">
-                  {i % 2 === 0 ? i + 1 : ''}
-                </span>
-              ))}
-              <span />
-              {MONTHS.map((m, mi) => {
-                const dim = daysInMonth(year, mi)
-                const mo = data.months[mi]
-                return (
-                  <Fragment key={m}>
-                    <span className="wall-month kicker">{m}</span>
-                    {Array.from({ length: 31 }, (_, di) => {
-                      if (di >= dim) return <span key={di} />
-                      const d = toKey(new Date(year, mi, di + 1))
-                      const r = data.cells[d]
-                      const hidden = replay != null && dayOfYear(d) > replay
-                      if (d > today || r === undefined)
-                        return <span key={di} className="cell future" />
-                      if (r === null || hidden)
-                        return <span key={di} className="cell none" title={hidden ? undefined : `${longDate(d)} · nothing due`} />
-                      return (
-                        <button
-                          key={di}
-                          className={`cell ${d === today ? 'today' : ''}`}
-                          style={{ ['--l' as string]: `${level(r)}%` }}
-                          title={`${longDate(d)} · ${Math.round(r * 100)}%`}
-                          onClick={() => openDay(d)}
-                        />
-                      )
-                    })}
-                    <span className="wall-pct kicker">{mo.due ? `${Math.round((mo.done / mo.due) * 100)}%` : ''}</span>
-                  </Fragment>
-                )
-              })}
+          <div className="bubbles">
+            <div className="bubble" style={{ ['--c' as string]: 'var(--accent)' }}>
+              <b>{data.perfectDays}</b>
+              <span>{filter === 'all' ? 'perfect days' : 'days done'}</span>
             </div>
-          </div>
-          <div className="row-between legend">
-            <span className="kicker legend-scale" style={{ ['--c' as string]: color }}>
-              Less <i style={{ ['--l' as string]: '0%' }} /> <i style={{ ['--l' as string]: '30%' }} /> <i style={{ ['--l' as string]: '55%' }} />{' '}
-              <i style={{ ['--l' as string]: '78%' }} /> <i style={{ ['--l' as string]: '100%' }} /> More
-            </span>
-            <span className="kicker hide-sm">Click a day to open it and correct it</span>
+            <div className="bubble" style={{ ['--c' as string]: 'var(--amber)' }}>
+              <b>{streakNow ?? streakBest}</b>
+              <span>{streakNow == null ? 'best in a row' : 'in a row now'}</span>
+            </div>
+            <div className="bubble" style={{ ['--c' as string]: 'var(--good)' }}>
+              <b>{bestMonth ? `${Math.round(bestMonth.r * 100)}%` : '–'}</b>
+              <span>{bestMonth ? `${MONTHS[bestMonth.i]}, best month` : 'best month'}</span>
+            </div>
           </div>
         </section>
 
@@ -221,17 +229,6 @@ export function Year() {
       <aside className="side">
         <div className="panel ystats">
           <div className="kicker">{filter === 'all' ? 'All habits' : habits[0]?.name}</div>
-          {streakNow != null && (
-            <div className="ystat">
-              <div>
-                <span className="dim small">Current streak</span>
-                <b className="num xl">
-                  {streakNow} <small className="dim">days</small>
-                </b>
-              </div>
-              <Icon name="flame" size={22} className="flame" />
-            </div>
-          )}
           <div className="ystat">
             <div>
               <span className="dim small">Longest streak</span>
@@ -245,15 +242,6 @@ export function Year() {
               <span className="dim small">Check-ins</span>
               <b className="num xl">
                 {data.done.toLocaleString()} <small className="dim">of {data.due.toLocaleString()} due</small>
-              </b>
-            </div>
-          </div>
-          <div className="ystat">
-            <div>
-              <span className="dim small">Completion</span>
-              <b className="num xl">
-                {rate == null ? '–' : Math.round(rate * 100)}
-                <small className="dim">% {year === thisYear ? 'this year' : `in ${year}`}</small>
               </b>
             </div>
           </div>
@@ -273,7 +261,7 @@ export function Year() {
               const r = m.due ? m.done / m.due : 0
               return (
                 <div key={i} className="mbar" title={`${MONTHS[i]}: ${m.due ? Math.round(r * 100) + '%' : 'nothing due'}`}>
-                  <i style={{ height: `${(r / maxMonth) * 100}%`, opacity: m.due ? 0.45 + r * 0.55 : 0 }} />
+                  <i style={{ height: `${r * 100}%`, opacity: m.due ? 0.45 + r * 0.55 : 0 }} />
                   <span className="kicker">{MONTHS[i][0]}</span>
                 </div>
               )

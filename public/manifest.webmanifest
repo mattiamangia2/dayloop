@@ -1,7 +1,7 @@
 {
   "name": "Dayloop",
   "short_name": "Dayloop",
-  "description": "Habit tracker with streaks and a year wall",
+  "description": "Habit tracker: close the loop every day",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#120f0e",
