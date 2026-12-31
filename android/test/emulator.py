@@ -115,23 +115,25 @@ for i, name in enumerate(["Today's habits", 'Loop', 'Next habit', 'Streak', 'Yea
     tap('(?i)^add (automatically|to home screen)$')
     time.sleep(2)
 
-n = len(re.findall(r'provider=.*dayloop', sh('dumpsys appwidget').split('Hosts:')[0]))
 sh('input keyevent HOME')
 time.sleep(3)
 shot('04-home')
 
-before = today_log()
-target = next(h for h in state()['habits'] if h['kind'] == 'check' and h['time'] in ('any', 'evening', 'afternoon') and h['id'] not in before and h['id'] in ('h-read', 'h-span', 'h-jour'))
 for page in range(4):
-    if any('Drink water' in t for t, _, _ in nodes()):
+    if any('Move 30' in t for t, _, _ in nodes()):
         break
     sh('input swipe 900 1200 150 1200 150')
     time.sleep(1.5)
 shot('05-widgets')
-tap('^Drink water', last=False)
+before = today_log()
+tap('^Spanish lesson')
+time.sleep(2)
+tap('^Move 30')
 time.sleep(2)
 after = today_log()
-assert after.get('h-water', 0) == before.get('h-water', 0) + 1, f'water tap was not saved: {before} -> {after}'
+assert after.get('h-span') == 1, f'yes/no tap was not saved: {before} -> {after}'
+assert after.get('h-move', 0) == before.get('h-move', 0) + 5, f'minutes tap was not saved: {before} -> {after}'
+assert web("[...document.querySelectorAll('.hcard')].some(e => /Spanish/.test(e.textContent) && e.matches('.done'))"), 'the app does not show the tap'
 shot('06-after-tap')
 
 sh('cmd uimode night yes'); time.sleep(3); shot('07-dark')
