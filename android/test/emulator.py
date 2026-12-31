@@ -1,6 +1,6 @@
 """Installs the app on a running emulator, adds every widget through the app's own button, and taps habits.
 Screenshots go to android/test/shots. Exits with an error if a step fails."""
-import json, os, re, subprocess, sys, time
+import html, json, os, re, subprocess, sys, time
 
 PKG = 'io.github.mattiamangia2.dayloop'
 SHOTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'shots')
@@ -25,16 +25,17 @@ def shot(name):
 
 def nodes():
     for _ in range(8):
-        sh('uiautomator dump /sdcard/ui.xml', check=False)
+        # Remove the old dump first: when the screen is busy, uiautomator writes nothing.
+        sh('rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml', check=False)
         x = sh('cat /sdcard/ui.xml', check=False)
         if '<node' in x:
             out = []
             for n in re.findall(r'<node [^>]*>', x):
-                a = dict(re.findall(r'([\w-]+)="([^"]*)"', n))
+                a = dict((k, html.unescape(v)) for k, v in re.findall(r'([\w-]+)="([^"]*)"', n))
                 b = [int(v) for v in re.findall(r'\d+', a['bounds'])]
                 out.append((a.get('text', ''), a.get('content-desc', ''), b))
             wait = [n for n in out if n[0] == 'Wait']
-            if any("isn&apos;t responding" in n[0] or "isn't responding" in n[0] for n in out) and wait:
+            if any("isn't responding" in n[0] for n in out) and wait:
                 b = wait[0][2]
                 sh(f'input tap {(b[0] + b[2]) // 2} {(b[1] + b[3]) // 2}')
                 time.sleep(5)
@@ -85,6 +86,7 @@ for i, name in enumerate(["Today's habits", 'Loop', 'Next habit', 'Streak', 'Yea
     time.sleep(2)
     if not any(re.search('Home screen widgets', t + d, re.I) for t, d, _ in nodes()):
         tap('^Settings$')
+        time.sleep(3)
     if i == 0:
         shot('02-add-widget')
     tap(f'^{name}')
