@@ -3,6 +3,7 @@ import { useStore, isValidState } from '../store'
 import { Icon } from '../icons'
 import { todayKey } from '../dates'
 import { native, saveFile } from '../native'
+import { Support } from './Support'
 import { Widgets } from './Widgets'
 
 export function Settings({ onClose }: { onClose: () => void }) {
@@ -87,6 +88,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
           </button>
         </div>
         {msg && <p className="small" style={{ marginTop: 12 }}>{msg}</p>}
+        <Support />
       </div>
     </div>
   )
