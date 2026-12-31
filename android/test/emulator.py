@@ -62,6 +62,26 @@ def tap(pattern, **k):
     time.sleep(1.5)
 
 
+def web(js):
+    """Run JavaScript in the app's page. The screen reader tree of a web page lags behind on slow emulators."""
+    pid = sh(f'pidof {PKG}').strip()
+    adb('forward', 'tcp:9333', f'localabstract:webview_devtools_remote_{pid}')
+    r = subprocess.run(['node', os.path.join(os.path.dirname(SHOTS), 'web.mjs'), js], capture_output=True, text=True)
+    if r.returncode:
+        raise SystemExit(f'web {js}: {r.stderr}')
+    return json.loads(r.stdout)
+
+
+def press(selector, text=''):
+    js = f"(() => {{ const e = [...document.querySelectorAll({json.dumps(selector)})].find(e => e.textContent.startsWith({json.dumps(text)})); e?.click(); return !!e }})()"
+    for _ in range(10):
+        if web(js):
+            return time.sleep(1.5)
+        time.sleep(1)
+    shot('failed')
+    raise SystemExit(f'Not on the page: {selector} {text}')
+
+
 def state():
     return json.loads(sh(f'run-as {PKG} cat files/dayloop.json'))
 
@@ -84,13 +104,12 @@ assert len(state()['habits']) == 8, 'sample habits were not shared with the widg
 for i, name in enumerate(["Today's habits", 'Loop', 'Next habit', 'Streak', 'Year loop', 'This week']):
     sh(f'am start -W -n {PKG}/.MainActivity')
     time.sleep(2)
-    if not any(re.search('Home screen widgets', t + d, re.I) for t, d, _ in nodes()):
-        tap('^Settings$')
-        time.sleep(3)
+    if not web("!!document.querySelector('.widget-row')"):
+        press('[aria-label=Settings]')
     if i == 0:
         shot('02-add-widget')
-    tap(f'^{name}')
-    time.sleep(2)
+    press('.widget-row', name)
+    time.sleep(3)
     if i == 0:
         shot('03-confirm')
     tap('(?i)^add (automatically|to home screen)$')
