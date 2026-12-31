@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { useUI } from '../ui'
 import { MONTHS, addDays, dayOfYear, longDate } from '../dates'
 import { dayStats, earliest, groupLongest, groupStreak, habitLongest, habitStreak, milestones, totals } from '../stats'
 import { Icon } from '../icons'
 import { YearLoop } from '../components/YearLoop'
+import { PosterModal } from '../components/PosterModal'
 
 const ACCENT = '#ff8a5c'
 
@@ -18,6 +19,7 @@ export function Year() {
   const [filter, setFilter] = useState<string>('all')
   const [replay, setReplay] = useState<number | null>(null)
   const [picked, setPicked] = useState<string | null>(null)
+  const [poster, setPoster] = useState(false)
   const raf = useRef<number>()
 
   const habits = filter === 'all' ? state.habits : state.habits.filter((h) => h.id === filter)
@@ -57,9 +59,8 @@ export function Year() {
   }, [state, habits, filter, today, year, thisYear])
 
   const streakBest = useMemo(() => {
-    if (filter === 'all') return groupLongest(state, habits, yEnd, first && first > y0 ? first : y0)
-    return habits[0] ? habitLongest(state, habits[0], yEnd) : 0
-  }, [state, habits, filter, yEnd, y0, first])
+    return groupLongest(state, habits, yEnd, first && first > y0 ? first : y0)
+  }, [state, habits, yEnd, y0, first])
 
   const t = useMemo(() => totals(state, today), [state, today])
   const best = useMemo(
@@ -94,6 +95,15 @@ export function Year() {
   }, null)
   const pickedValue = picked ? data.cells[picked] : undefined
 
+  const posterData = useMemo(() => {
+    const all = filter === 'all'
+    const n = data.perfectDays
+    const facts = [`${n} ${all ? 'perfect ' : ''}day${n === 1 ? '' : 's'}${all ? '' : ' done'}`]
+    if (streakBest > 1) facts.push(`${streakBest} in a row`)
+    return { year, cells: data.cells, rate, label: all ? 'of habits done' : habits[0]?.name ?? '', facts }
+  }, [data, filter, habits, rate, streakBest, year])
+  const closePoster = useCallback(() => setPoster(false), [])
+
   const changeYear = (y: number) => {
     setPicked(null)
     setYear(y)
@@ -101,6 +111,7 @@ export function Year() {
 
   return (
     <div className="layout">
+      {poster && <PosterModal data={posterData} color={color} onClose={closePoster} />}
       <div className="stack">
         <section className="year-main">
           <div className="year-switch">
@@ -138,9 +149,14 @@ export function Year() {
                 </button>
               </>
             ) : (
-              <button className="btn" onClick={play}>
-                <Icon name={replay != null ? 'pause' : 'play'} size={16} /> {replay != null ? 'Stop' : 'Replay the year'}
-              </button>
+              <>
+                <button className="btn" onClick={play}>
+                  <Icon name={replay != null ? 'pause' : 'play'} size={16} /> {replay != null ? 'Stop' : 'Replay the year'}
+                </button>
+                <button className="btn primary" disabled={rate == null} onClick={() => setPoster(true)}>
+                  Make a poster
+                </button>
+              </>
             )}
           </div>
           <p className="dim year-hint">One line for each day, longer on full days. Tap the circle to pick a day.</p>
