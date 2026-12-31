@@ -7,9 +7,11 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.util.TypedValue;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.RemoteViews;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -31,6 +33,11 @@ final class Widgets {
         }
         @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle o) {
             update(c, m, getClass(), id);
+        }
+        @Override public void onDeleted(Context c, int[] ids) {
+            SharedPreferences.Editor e = pages(c).edit();
+            for (int id : ids) e.remove(String.valueOf(id));
+            e.apply();
         }
     }
 
@@ -75,7 +82,7 @@ final class Widgets {
         int w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
         int h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
         RemoteViews v;
-        if (kind == Today.class) v = today(c, s, h > 0 ? h : 220);
+        if (kind == Today.class) v = today(c, s, id, h > 0 ? h : 220);
         else if (kind == Ring.class) v = ring(c, s);
         else if (kind == Next.class) v = next(c, s);
         else if (kind == Streak.class) v = streak(c, s);
@@ -86,7 +93,10 @@ final class Widgets {
 
     // ---- the widgets ----
 
-    private static RemoteViews today(Context c, Stats s, int height) {
+    /** Sizes in dp: space between tiles, lowest and tallest tile. */
+    private static final int GAP = 8, LOW = 54, TALL = 96;
+
+    private static RemoteViews today(Context c, Stats s, int id, int height) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_today);
         List<Stats.Habit> due = s.dueToday();
         int[] d = s.day(s.today);
@@ -97,31 +107,67 @@ final class Widgets {
 
         boolean empty = due.isEmpty();
         v.setViewVisibility(R.id.empty, empty ? View.VISIBLE : View.GONE);
-        v.setViewVisibility(R.id.grid, empty ? View.GONE : View.VISIBLE);
+        v.setViewVisibility(R.id.body, empty ? View.GONE : View.VISIBLE);
         v.setTextViewText(R.id.empty, c.getString(s.habits.isEmpty() ? R.string.open_app : R.string.none_today));
         v.setOnClickPendingIntent(R.id.empty, open(c, "today"));
 
-        // Short widgets lose the header; tall enough ones fit two rows of tiles exactly.
+        // Nothing scrolls here: some home screens (Honor) open their search on a swipe down over a widget.
+        // Habits that don't fit go to a next page, with a button. Short widgets lose the header.
         boolean header = height >= 134;
-        v.setViewVisibility(R.id.header, header ? View.VISIBLE : View.GONE);
         float room = height - 16 - (header ? 56 : 0);
-        float tile = room >= 128 ? Math.min(96, (room - 8) / 2) : Math.max(60, Math.min(96, room));
+        int need = (due.size() + 1) / 2, rows = Math.max(1, Math.min(need, (int) ((room + GAP) / (LOW + GAP))));
+        int pages = Math.max(1, (need + rows - 1) / rows), page = page(c, id, s.today) % pages;
+        float tile = Math.min(TALL, (room - (rows - 1) * GAP) / rows);
+        v.setViewVisibility(R.id.header, header ? View.VISIBLE : View.GONE);
+        // Rows share the real height, so no tile is cut. Big widgets stop growing the tiles.
+        boolean fill = tile < TALL;
+        v.setViewLayoutHeight(R.id.grid, fill ? ViewGroup.LayoutParams.MATCH_PARENT : rows * TALL + (rows - 1) * GAP,
+                fill ? TypedValue.COMPLEX_UNIT_PX : TypedValue.COMPLEX_UNIT_DIP);
 
-        RemoteViews.RemoteCollectionItems.Builder items = new RemoteViews.RemoteCollectionItems.Builder()
-                .setHasStableIds(true).setViewTypeCount(1);
-        for (Stats.Habit h : due) {
-            RemoteViews t = new RemoteViews(c.getPackageName(), R.layout.item_habit);
-            t.setViewLayoutHeight(R.id.habit_bg, tile, TypedValue.COMPLEX_UNIT_DIP);
-            setHabit(c, t, s, h, false);
-            t.setOnClickFillInIntent(R.id.habit, new Intent()
-                    .putExtra(TapReceiver.HABIT, h.id).putExtra(TapReceiver.DAY, s.today.toString()));
-            items.addItem(h.id.hashCode(), t);
+        v.removeAllViews(R.id.grid);
+        for (int r = 0; r < rows && !empty; r++) {
+            RemoteViews row = new RemoteViews(c.getPackageName(), R.layout.row_habits);
+            for (int col = 0; col < 2; col++) {
+                int i = (page * rows + r) * 2 + col;
+                if (i >= due.size()) { // keeps the tiles of a half full page the same size
+                    row.addView(R.id.row, new RemoteViews(c.getPackageName(), R.layout.item_blank));
+                    continue;
+                }
+                RemoteViews t = new RemoteViews(c.getPackageName(), tile < 68 ? R.layout.item_tile_low : R.layout.item_tile);
+                setHabit(c, t, s, due.get(i), false);
+                t.setOnClickPendingIntent(R.id.habit, tap(c, s, due.get(i)));
+                row.addView(R.id.row, t);
+            }
+            v.addView(R.id.grid, row);
         }
-        v.setRemoteAdapter(R.id.grid, items.build());
-        // Mutable, because each tile fills in its own habit. The intent names our own receiver.
-        v.setPendingIntentTemplate(R.id.grid, PendingIntent.getBroadcast(c, 2, new Intent(c, TapReceiver.class),
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE));
+
+        String label = (page + 1) + "/" + pages;
+        PendingIntent turn = PendingIntent.getBroadcast(c, 5, new Intent(c, TapReceiver.class).setAction("page." + id)
+                        .putExtra(TapReceiver.WIDGET, id).putExtra(TapReceiver.PAGE, (page + 1) % pages),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        pager(v, R.id.page, R.id.page_text, header && pages > 1, label, turn);
+        pager(v, R.id.side_page, R.id.side_page_text, !header && pages > 1, label, turn);
         return v;
+    }
+
+    private static void pager(RemoteViews v, int button, int text, boolean show, String label, PendingIntent turn) {
+        v.setViewVisibility(button, show ? View.VISIBLE : View.GONE);
+        v.setTextViewText(text, label);
+        v.setContentDescription(button, "Page " + label + ", show more habits");
+        v.setOnClickPendingIntent(button, turn);
+    }
+
+    // Each widget remembers its page until the day ends.
+    private static SharedPreferences pages(Context c) { return c.getSharedPreferences("widget_pages", Context.MODE_PRIVATE); }
+
+    private static int page(Context c, int id, LocalDate day) {
+        String[] p = pages(c).getString(String.valueOf(id), "").split(" ");
+        return p.length == 2 && p[0].equals(day.toString()) ? Integer.parseInt(p[1]) : 0;
+    }
+
+    static void turnPage(Context c, int id, int page) {
+        pages(c).edit().putString(String.valueOf(id), LocalDate.now() + " " + page).apply();
+        update(c, AppWidgetManager.getInstance(c), Today.class, id);
     }
 
     private static RemoteViews ring(Context c, Stats s) {
@@ -234,10 +280,7 @@ final class Widgets {
         for (Stats.Habit h : s.dueToday()) {
             if (s.done(s.today, h)) continue;
             setHabit(c, v, s, h, solid);
-            Intent i = new Intent(c, TapReceiver.class)
-                    .putExtra(TapReceiver.HABIT, h.id).putExtra(TapReceiver.DAY, s.today.toString());
-            v.setOnClickPendingIntent(R.id.habit, PendingIntent.getBroadcast(c, 3, i,
-                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+            v.setOnClickPendingIntent(R.id.habit, tap(c, s, h));
             return;
         }
         // Nothing left to do.
@@ -246,6 +289,13 @@ final class Widgets {
                 R.drawable.ic_h_sparkle, any ? R.drawable.ic_h_check : R.drawable.ic_h_plus);
         if (solid) hideButton(v);
         v.setOnClickPendingIntent(R.id.habit, open(c, any ? "today" : "habits"));
+    }
+
+    /** The action makes each habit's intent different; without it Android would reuse the last one for all tiles. */
+    private static PendingIntent tap(Context c, Stats s, Stats.Habit h) {
+        Intent i = new Intent(c, TapReceiver.class).setAction("tap." + h.id)
+                .putExtra(TapReceiver.HABIT, h.id).putExtra(TapReceiver.DAY, s.today.toString());
+        return PendingIntent.getBroadcast(c, 3, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     private static void setHabit(Context c, RemoteViews v, Stats s, Stats.Habit h, boolean solid) {

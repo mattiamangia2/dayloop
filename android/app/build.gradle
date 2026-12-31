@@ -10,8 +10,8 @@ android {
         applicationId 'io.github.mattiamangia2.dayloop'
         minSdk 31
         targetSdk 36
-        versionCode((findProperty('versionCode') ?: '1') as int)
-        versionName((findProperty('versionName') ?: '1.0') as String)
+        versionCode((findProperty('versionCode') ?: '2') as int)
+        versionName((findProperty('versionName') ?: '1.1') as String)
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

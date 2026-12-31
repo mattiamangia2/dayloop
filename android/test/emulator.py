@@ -136,8 +136,25 @@ time.sleep(2)
 after = today_log()
 assert after.get('h-span') == 1, f'yes/no tap was not saved: {before} -> {after}'
 assert after.get('h-move', 0) == before.get('h-move', 0) + 5, f'minutes tap was not saved: {before} -> {after}'
-sh(f'am start -W -n {PKG}/.MainActivity')
+# Habits that don't fit are one tap away. Nothing in the widget may scroll: Honor's home screen takes the swipe.
+find('^Page 1/')
+first = {d for _, d, _ in nodes() if re.search(', (not )?done$', d)}
+tap('^Page 1/')
 time.sleep(2)
+find('^Page 2/')
+second = {d for _, d, _ in nodes() if re.search(', (not )?done$', d)}
+assert second - first, f'the page button shows no new habits: {first} -> {second}'
+shot('05-widgets-page-2')
+pages = int(re.search(r'/(\d+)', find('^Page 2/')[1])[1])
+for n in range(2, pages + 1):
+    tap(f'^Page {n}/')
+    time.sleep(2)
+find('^Page 1/')
+# Settings was left open in the app. The widget must open the day, not Settings.
+assert web("!!document.querySelector('.widget-row')")
+tap('^Today$')
+time.sleep(3)
+assert not web("!!document.querySelector('.widget-row')"), 'Settings stayed open'
 page = web("document.body.textContent.replace(/\\s/g, '')")
 assert '3/7' in page, f'the app does not show the tap: {page[:300]}'
 shot('06-app-after-tap')
@@ -153,6 +170,12 @@ for page in range(3):
 sh(f'am start -W -n {PKG}/.MainActivity')
 time.sleep(3)
 shot('11-app-after')
+
+# A smaller screen, where two rows of tiles just fit.
+sh('wm density 480'); time.sleep(6)
+sh('input keyevent HOME'); time.sleep(3); sh('input keyevent HOME'); time.sleep(4)
+shot('12-small')
+sh('wm density reset')
 crash = [l for l in adb('logcat', '-d', '-b', 'crash').splitlines() if PKG in l]
 assert not crash, '\n'.join(crash)
 print('All good:', after)

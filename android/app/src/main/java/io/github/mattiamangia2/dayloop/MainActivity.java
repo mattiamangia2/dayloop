@@ -89,7 +89,7 @@ public final class MainActivity extends Activity {
         if (h.isEmpty()) return;
         String url = web.getUrl();
         if (url != null && url.contains("/week/")) web.loadUrl("https://" + HOST + "/index.html" + h);
-        else web.evaluateJavascript("location.hash='" + h + "'", null);
+        else web.evaluateJavascript("location.hash='" + h + "';window.dispatchEvent(new Event('dayloop:open'))", null);
     }
 
     private void back() {

@@ -48,6 +48,16 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
 
+  // Opened from a widget: show the page itself, without a window left open from before.
+  useEffect(() => {
+    const onOpen = () => {
+      setSettings(false)
+      setDayOpen(null)
+    }
+    window.addEventListener('dayloop:open', onOpen)
+    return () => window.removeEventListener('dayloop:open', onOpen)
+  }, [])
+
   const go = useCallback((v: View) => {
     setView(v)
     history.replaceState(null, '', `#${v}`)
