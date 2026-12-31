@@ -115,9 +115,12 @@ for i, name in enumerate(["Today's habits", 'Loop', 'Next habit', 'Streak', 'Yea
     tap('(?i)^add (automatically|to home screen)$')
     time.sleep(2)
 
+# The first press shows the last page, the second goes back to the first page.
 sh('input keyevent HOME')
 time.sleep(3)
 shot('04-home')
+sh('input keyevent HOME')
+time.sleep(3)
 
 for page in range(4):
     if any('Move 30' in t for t, _, _ in nodes()):
