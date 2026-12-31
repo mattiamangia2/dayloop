@@ -8,6 +8,7 @@ const FULL_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satu
 import { dayStats, earliest, habitStreak, rangeStats } from '../stats'
 import { Icon } from '../icons'
 import { Ring } from '../components/Ring'
+import { HelpsPanel } from '../components/HelpsPanel'
 
 const RANGES = [
   { id: '4w', label: '4 weeks', days: 28, name: '4 weeks' },
@@ -217,6 +218,8 @@ export function Insights() {
           </div>
         </section>
       </div>
+
+      <HelpsPanel />
 
       <div className="ins-grid2">
         <section className="panel">
