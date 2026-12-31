@@ -4,6 +4,9 @@ import { addDays, todayKey, weekdayIndex, daysBetween } from './dates'
 const EVERY = [true, true, true, true, true, true, true]
 const WEEKDAYS = [true, true, true, true, true, false, false]
 
+/** Made-up links in the sample: habit id -> the habit that helps it. */
+const HELPED_BY: Record<string, string> = { 'h-jour': 'h-med', 'h-move': 'h-up' }
+
 function rng(seed: number) {
   return () => {
     seed |= 0
@@ -47,7 +50,10 @@ export function sampleState(): AppState {
     const day: Record<string, number> = {}
     for (const h of habits) {
       if (d < h.createdAt || !h.days[wd]) continue
-      const p = Math.min(0.99, h.p - 0.1 + progress * 0.18 + wdBoost[wd] + slump)
+      // Some habits pull others along, so "What helps what" has something to show.
+      const helper = habits.find((x) => x.id === HELPED_BY[h.id])
+      const pull = helper?.days[wd] ? (day[helper.id] >= helper.target ? 0.08 : -0.35) : 0
+      const p = Math.min(0.99, h.p - 0.1 + progress * 0.18 + wdBoost[wd] + slump + pull)
       // Today: morning habits done, the rest left for the user.
       const done = isToday ? h.time === 'morning' : r() < p
       if (done) day[h.id] = h.target
