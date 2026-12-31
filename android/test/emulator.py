@@ -136,17 +136,23 @@ time.sleep(2)
 after = today_log()
 assert after.get('h-span') == 1, f'yes/no tap was not saved: {before} -> {after}'
 assert after.get('h-move', 0) == before.get('h-move', 0) + 5, f'minutes tap was not saved: {before} -> {after}'
-assert web("[...document.querySelectorAll('.hcard')].some(e => /Spanish/.test(e.textContent) && e.matches('.done'))"), 'the app does not show the tap'
-shot('06-after-tap')
+sh(f'am start -W -n {PKG}/.MainActivity')
+time.sleep(2)
+page = web("document.body.textContent.replace(/\\s/g, '')")
+assert '3/7' in page, f'the app does not show the tap: {page[:300]}'
+shot('06-app-after-tap')
+sh('input keyevent HOME')
+time.sleep(2)
+shot('07-after-tap')
 
-sh('cmd uimode night yes'); time.sleep(3); shot('07-dark')
-sh('cmd uimode night no'); time.sleep(3); shot('08-light')
+sh('cmd uimode night yes'); time.sleep(3); shot('08-dark')
+sh('cmd uimode night no'); time.sleep(3); shot('09-light')
 for page in range(3):
-    sh('input swipe 900 1200 150 1200 150'); time.sleep(2); shot(f'09-page-{page}')
+    sh('input swipe 900 1200 150 1200 150'); time.sleep(2); shot(f'10-page-{page}')
 
 sh(f'am start -W -n {PKG}/.MainActivity')
 time.sleep(3)
-shot('10-app-after')
+shot('11-app-after')
 crash = [l for l in adb('logcat', '-d', '-b', 'crash').splitlines() if PKG in l]
 assert not crash, '\n'.join(crash)
 print('All good:', after)
