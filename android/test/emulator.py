@@ -171,10 +171,19 @@ sh(f'am start -W -n {PKG}/.MainActivity')
 time.sleep(3)
 shot('11-app-after')
 
-# A smaller screen, where two rows of tiles just fit.
-sh('wm density 480'); time.sleep(6)
-sh('input keyevent HOME'); time.sleep(3); sh('input keyevent HOME'); time.sleep(4)
-shot('12-small')
+# Smaller screens give lower widgets, with less room for the tiles.
+for density in (460, 520):
+    sh(f'wm density {density}'); time.sleep(6)
+    sh(f'am start -W -n {PKG}/.MainActivity'); time.sleep(4)
+    if not web("!!document.querySelector('.widget-row')"):
+        press('[aria-label=Settings]')
+    press('.widget-row', "Today's habits")
+    time.sleep(3)
+    tap('(?i)^add (automatically|to home screen)$')
+    time.sleep(2)
+    sh('input keyevent HOME'); time.sleep(4)
+    shot(f'12-density-{density}')
+    print(density, re.findall(r'appWidgetM\w+=\d+', sh('dumpsys appwidget', check=False))[-4:])
 sh('wm density reset')
 crash = [l for l in adb('logcat', '-d', '-b', 'crash').splitlines() if PKG in l]
 assert not crash, '\n'.join(crash)
