@@ -216,6 +216,11 @@ button.round-btn:active { transform: scale(0.92); }
 .hpill.big .hpill-icon { width: 64px; height: 64px; background: var(--ink); color: var(--c); }
 .hpill.big .hcheck { width: 64px; height: 64px; background: var(--ink); border: 0; color: #fff; }
 .hpill.big button.round-btn:not(.hcheck) { background: color-mix(in srgb, var(--c) 78%, var(--ink)); }
+/* Room for the habit name on phones: no "less" button while there is nothing to take away. */
+@media (max-width: 600px) {
+  .hpill .less:disabled { display: none; }
+  .hpill.big .hpill-icon, .hpill.big .hcheck { width: 58px; height: 58px; }
+}
 .show-done { align-self: center; color: var(--dim); }
 .empty { padding: 60px 20px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .today-stats { display: flex; flex-direction: column; gap: 10px; }
@@ -457,9 +462,3 @@ button.round-btn:active { transform: scale(0.92); }
 }
 .offday-item .tile { width: 32px; height: 32px; }
 .offday-item small { color: var(--dim); }
-
-/* Room for the habit name on phones: no "less" button while there is nothing to take away. */
-@media (max-width: 600px) {
-  .hpill .less:disabled { display: none; }
-  .hpill.big .hpill-icon, .hpill.big .hcheck { width: 58px; height: 58px; }
-}
