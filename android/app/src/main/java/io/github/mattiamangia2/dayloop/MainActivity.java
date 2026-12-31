@@ -1,5 +1,6 @@
 package io.github.mattiamangia2.dayloop;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.appwidget.AppWidgetManager;
 import android.content.ActivityNotFoundException;
@@ -92,7 +93,9 @@ public final class MainActivity extends Activity {
         else moveTaskToBack(true);
     }
 
-    @SuppressWarnings("deprecation") // Android 12 only
+    /** Android 12 only. Newer versions use the callback registered in onCreate. */
+    @SuppressLint("GestureBackNavigation")
+    @SuppressWarnings("deprecation")
     @Override public void onBackPressed() { back(); }
 
     @Override protected void onDestroy() {
