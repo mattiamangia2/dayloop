@@ -24,7 +24,7 @@ def shot(name):
 
 
 def nodes():
-    for _ in range(5):
+    for _ in range(8):
         sh('uiautomator dump /sdcard/ui.xml', check=False)
         x = sh('cat /sdcard/ui.xml', check=False)
         if '<node' in x:
@@ -33,6 +33,12 @@ def nodes():
                 a = dict(re.findall(r'([\w-]+)="([^"]*)"', n))
                 b = [int(v) for v in re.findall(r'\d+', a['bounds'])]
                 out.append((a.get('text', ''), a.get('content-desc', ''), b))
+            wait = [n for n in out if n[0] == 'Wait']
+            if any("isn&apos;t responding" in n[0] or "isn't responding" in n[0] for n in out) and wait:
+                b = wait[0][2]
+                sh(f'input tap {(b[0] + b[2]) // 2} {(b[1] + b[3]) // 2}')
+                time.sleep(5)
+                continue
             return out
         time.sleep(1)
     return []
@@ -65,6 +71,8 @@ def today_log():
     return s['logs'].get(day, {})
 
 
+# Slow emulators show "isn't responding" pop-ups that cover everything.
+sh('settings put global hide_error_dialogs 1')
 adb('install', '-r', sys.argv[1])
 sh('settings put global window_animation_scale 0; settings put global transition_animation_scale 0')
 sh(f'am start -W -n {PKG}/.MainActivity')

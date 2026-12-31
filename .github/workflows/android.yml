@@ -3,12 +3,14 @@ name: Android app
 on:
   pull_request:
     paths: ['android/**', 'src/**', 'week/**', 'public/**', 'package*.json', '.github/workflows/android.yml']
-  push:
-    tags: ['v*']
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write # for the draft release at the end
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -54,3 +56,15 @@ jobs:
           name: screenshots
           path: android/test/shots
           if-no-files-found: ignore
+      - name: Keep the newest test build as a draft release
+        if: always() && github.actor != 'dependabot[bot]' && github.event.pull_request.head.repo.fork != true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for id in $(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.draft and .name == "Test build") | .id'); do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
+          done
+          mkdir -p android/test/shots out
+          (cd android/test/shots && zip -qr "$GITHUB_WORKSPACE/out/screenshots.zip" .) || true
+          cp android/app/build/outputs/apk/release/*.apk out/dayloop-unsigned.apk || true
+          gh release create "test-build" out/* --draft --title "Test build" --notes "Unsigned build of $GITHUB_SHA. Only collaborators can see this draft."
