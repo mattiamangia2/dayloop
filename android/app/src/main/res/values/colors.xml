@@ -1,0 +1,9 @@
+<resources>
+    <color name="w_bg">#F5EFE9</color>
+    <color name="w_panel">#FFFFFF</color>
+    <color name="w_text">#17110F</color>
+    <color name="w_dim">#665C55</color>
+    <color name="ink">#17110F</color>
+    <color name="accent">#FF8A5C</color>
+    <color name="app_bg">#120F0E</color>
+</resources>

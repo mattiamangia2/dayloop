@@ -2,6 +2,8 @@ import { useRef, useState } from 'react'
 import { useStore, isValidState } from '../store'
 import { Icon } from '../icons'
 import { todayKey } from '../dates'
+import { native, saveFile } from '../native'
+import { Widgets } from './Widgets'
 
 export function Settings({ onClose }: { onClose: () => void }) {
   const { state, setName, replace, startFresh, loadSample } = useStore()
@@ -10,12 +12,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
   const file = useRef<HTMLInputElement>(null)
 
   const exportData = () => {
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' })
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = `dayloop-${todayKey()}.json`
-    a.click()
-    URL.revokeObjectURL(a.href)
+    saveFile(`dayloop-${todayKey()}.json`, JSON.stringify(state, null, 2))
   }
 
   const importData = async (f: File) => {
@@ -50,8 +47,10 @@ export function Settings({ onClose }: { onClose: () => void }) {
           />
         </label>
 
+        <Widgets />
+
         <div className="kicker" style={{ marginTop: 18 }}>Your data</div>
-        <p className="dim small">Everything is stored in this browser only. Export a backup now and then.</p>
+        <p className="dim small">Everything is stored {native ? 'on this phone' : 'in this browser'} only. Export a backup now and then.</p>
         <div className="btn-row">
           <button className="btn" onClick={exportData}>
             <Icon name="download" size={16} /> Export backup

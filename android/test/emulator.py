@@ -1,0 +1,118 @@
+"""Installs the app on a running emulator, adds every widget through the app's own button, and taps habits.
+Screenshots go to android/test/shots. Exits with an error if a step fails."""
+import json, os, re, subprocess, sys, time
+
+PKG = 'io.github.mattiamangia2.dayloop'
+SHOTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'shots')
+os.makedirs(SHOTS, exist_ok=True)
+
+
+def adb(*a, check=True):
+    r = subprocess.run(['adb', *a], capture_output=True, text=True)
+    if check and r.returncode:
+        raise SystemExit(f'adb {a}: {r.stdout}{r.stderr}')
+    return r.stdout
+
+
+def sh(cmd, check=True):
+    return adb('shell', cmd, check=check)
+
+
+def shot(name):
+    with open(f'{SHOTS}/{name}.png', 'wb') as f:
+        subprocess.run(['adb', 'exec-out', 'screencap', '-p'], stdout=f, check=True)
+
+
+def nodes():
+    for _ in range(5):
+        sh('uiautomator dump /sdcard/ui.xml', check=False)
+        x = sh('cat /sdcard/ui.xml', check=False)
+        if '<node' in x:
+            out = []
+            for n in re.findall(r'<node [^>]*>', x):
+                a = dict(re.findall(r'([\w-]+)="([^"]*)"', n))
+                b = [int(v) for v in re.findall(r'\d+', a['bounds'])]
+                out.append((a.get('text', ''), a.get('content-desc', ''), b))
+            return out
+        time.sleep(1)
+    return []
+
+
+def find(pattern, tries=10, last=False):
+    for _ in range(tries):
+        hits = [n for n in nodes() if (re.search(pattern, n[0]) or re.search(pattern, n[1])) and n[2][3] > n[2][1]]
+        if hits:
+            return hits[-1 if last else 0]
+        time.sleep(1.5)
+    shot('failed')
+    print('On screen:', [(t, d) for t, d, _ in nodes() if t or d])
+    raise SystemExit(f'Not found: {pattern}')
+
+
+def tap(pattern, **k):
+    b = find(pattern, **k)[2]
+    sh(f'input tap {(b[0] + b[2]) // 2} {(b[1] + b[3]) // 2}')
+    time.sleep(1.5)
+
+
+def state():
+    return json.loads(sh(f'run-as {PKG} cat files/dayloop.json'))
+
+
+def today_log():
+    s = state()
+    day = sh('date +%Y-%m-%d').strip()
+    return s['logs'].get(day, {})
+
+
+adb('install', '-r', sys.argv[1])
+sh('settings put global window_animation_scale 0; settings put global transition_animation_scale 0')
+sh(f'am start -W -n {PKG}/.MainActivity')
+time.sleep(8)
+shot('01-app')
+assert len(state()['habits']) == 8, 'sample habits were not shared with the widgets'
+
+for i, name in enumerate(["Today's habits", 'Day ring', 'Next habit', 'Streak', 'Year wall']):
+    sh(f'am start -W -n {PKG}/.MainActivity')
+    time.sleep(2)
+    if not any(re.search('Home screen widgets', t + d, re.I) for t, d, _ in nodes()):
+        tap('^Settings$')
+    if i == 0:
+        shot('02-add-widget')
+    tap(f'^{name}')
+    time.sleep(2)
+    if i == 0:
+        shot('03-confirm')
+    tap('(?i)^add (automatically|to home screen)$')
+    time.sleep(2)
+
+n = len(re.findall(r'provider=.*dayloop', sh('dumpsys appwidget').split('Hosts:')[0]))
+sh('input keyevent HOME')
+time.sleep(3)
+shot('04-home')
+
+before = today_log()
+target = next(h for h in state()['habits'] if h['kind'] == 'check' and h['time'] in ('any', 'evening', 'afternoon') and h['id'] not in before and h['id'] in ('h-read', 'h-span', 'h-jour'))
+for page in range(4):
+    if any('Drink water' in t for t, _, _ in nodes()):
+        break
+    sh('input swipe 900 1200 150 1200 150')
+    time.sleep(1.5)
+shot('05-widgets')
+tap('^Drink water', last=False)
+time.sleep(2)
+after = today_log()
+assert after.get('h-water', 0) == before.get('h-water', 0) + 1, f'water tap was not saved: {before} -> {after}'
+shot('06-after-tap')
+
+sh('cmd uimode night yes'); time.sleep(3); shot('07-dark')
+sh('cmd uimode night no'); time.sleep(3); shot('08-light')
+for page in range(3):
+    sh('input swipe 900 1200 150 1200 150'); time.sleep(2); shot(f'09-page-{page}')
+
+sh(f'am start -W -n {PKG}/.MainActivity')
+time.sleep(3)
+shot('10-app-after')
+crash = [l for l in adb('logcat', '-d', '-b', 'crash').splitlines() if PKG in l]
+assert not crash, '\n'.join(crash)
+print('All good:', after)

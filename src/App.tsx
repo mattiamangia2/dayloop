@@ -4,6 +4,7 @@ import { UICtx, type UI } from './ui'
 import type { View } from './types'
 import { todayKey } from './dates'
 import { dayStats, groupStreak } from './stats'
+import { native } from './native'
 import { Icon } from './icons'
 import { Ring } from './components/Ring'
 import { DayModal } from './components/DayModal'
@@ -162,7 +163,7 @@ export default function App() {
                 </button>
               </>
             ) : (
-              'Saved in this browser'
+              native ? 'Saved on this phone' : 'Saved in this browser'
             )}
           </div>
         </footer>

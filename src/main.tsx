@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { StoreProvider } from './store'
 import App from './App'
 import './styles.css'
+import { native } from './native'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -12,7 +13,8 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 )
 
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
+// The Android app already carries its files, so it needs no offline worker.
+if (!native && 'serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {})
   })

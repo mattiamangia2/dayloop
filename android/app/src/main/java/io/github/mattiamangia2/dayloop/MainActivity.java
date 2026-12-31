@@ -1,0 +1,204 @@
+package io.github.mattiamangia2.dayloop;
+
+import android.app.Activity;
+import android.appwidget.AppWidgetManager;
+import android.content.ActivityNotFoundException;
+import android.content.ComponentName;
+import android.content.Intent;
+import android.graphics.Insets;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.view.View;
+import android.view.WindowInsets;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import android.widget.Toast;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.lang.ref.WeakReference;
+import java.nio.charset.StandardCharsets;
+import java.util.Collections;
+
+/** Shows the Dayloop web app from files inside the APK, so it works offline. */
+public final class MainActivity extends Activity {
+    static final String VIEW = "view";
+    /** Reserved by Google for in-app pages; it never goes to the network. */
+    private static final String HOST = "appassets.androidplatform.net";
+    private static final int PICK = 1, SAVE = 2;
+
+    private static WeakReference<MainActivity> live = new WeakReference<>(null);
+
+    private WebView web;
+    private ValueCallback<Uri[]> picking;
+    private String saving;
+
+    static void reloadState() {
+        MainActivity a = live.get();
+        if (a != null && a.web != null) a.web.evaluateJavascript("window.dispatchEvent(new Event('dayloop:native-change'))", null);
+    }
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        web = new WebView(this);
+        web.setBackgroundColor(getColor(R.color.app_bg));
+        web.getSettings().setJavaScriptEnabled(true);
+        web.getSettings().setDomStorageEnabled(true);
+        web.getSettings().setAllowFileAccess(false);
+        web.addJavascriptInterface(new Bridge(), "DayloopNative");
+        web.setWebViewClient(new Client());
+        web.setWebChromeClient(new Chrome());
+
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(getColor(R.color.app_bg));
+        root.addView(web);
+        root.setOnApplyWindowInsetsListener((View v, WindowInsets in) -> {
+            Insets i = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+            v.setPadding(i.left, i.top, i.right, i.bottom);
+            return WindowInsets.CONSUMED;
+        });
+        getWindow().setDecorFitsSystemWindows(false);
+        setContentView(root);
+
+        if (Build.VERSION.SDK_INT >= 33)
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0, this::back);
+        live = new WeakReference<>(this);
+        web.loadUrl("https://" + HOST + "/index.html" + hash(getIntent()));
+    }
+
+    private static String hash(Intent i) {
+        String v = i == null ? null : i.getStringExtra(VIEW);
+        return v != null && v.matches("today|habits|year|insights") ? "#" + v : "";
+    }
+
+    @Override protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        String h = hash(i);
+        if (h.isEmpty()) return;
+        String url = web.getUrl();
+        if (url != null && url.contains("/week/")) web.loadUrl("https://" + HOST + "/index.html" + h);
+        else web.evaluateJavascript("location.hash='" + h + "'", null);
+    }
+
+    private void back() {
+        if (web.canGoBack()) web.goBack();
+        else moveTaskToBack(true);
+    }
+
+    @SuppressWarnings("deprecation") // Android 12 only
+    @Override public void onBackPressed() { back(); }
+
+    @Override protected void onDestroy() {
+        if (live.get() == this) live = new WeakReference<>(null);
+        web.destroy();
+        web = null;
+        super.onDestroy();
+    }
+
+    // ---- called from the web page (src/native.ts) ----
+    private final class Bridge {
+        @JavascriptInterface public String getState() { return Store.readRaw(MainActivity.this); }
+
+        @JavascriptInterface public void saveState(String json) {
+            if (Store.writeRaw(MainActivity.this, json)) Widgets.updateAll(getApplicationContext());
+        }
+
+        @JavascriptInterface public void saveFile(String name, String text) {
+            runOnUiThread(() -> {
+                saving = text;
+                try {
+                    startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                            .setType("application/json").putExtra(Intent.EXTRA_TITLE, name), SAVE);
+                } catch (ActivityNotFoundException e) {
+                    toast("No app found to save files");
+                }
+            });
+        }
+
+        /** Asks the home screen to add a widget. False when this home screen can't do it. */
+        @JavascriptInterface public boolean addWidget(String name) {
+            AppWidgetManager m = AppWidgetManager.getInstance(MainActivity.this);
+            return m.isRequestPinAppWidgetSupported()
+                    && m.requestPinAppWidget(new ComponentName(MainActivity.this, Widgets.byName(name)), null, null);
+        }
+    }
+
+    @Override protected void onActivityResult(int req, int res, Intent data) {
+        if (req == PICK && picking != null) {
+            picking.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
+            picking = null;
+        } else if (req == SAVE && saving != null) {
+            if (res == RESULT_OK && data != null && data.getData() != null) {
+                try (OutputStream out = getContentResolver().openOutputStream(data.getData(), "wt")) {
+                    out.write(saving.getBytes(StandardCharsets.UTF_8));
+                    toast("Backup saved");
+                } catch (IOException | RuntimeException e) {
+                    toast("Could not save the file");
+                }
+            }
+            saving = null;
+        }
+    }
+
+    private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
+
+    private final class Chrome extends WebChromeClient {
+        @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+            if (picking != null) picking.onReceiveValue(null);
+            picking = cb;
+            String[] types = p.getAcceptTypes();
+            boolean images = types.length > 0 && types[0].startsWith("image/");
+            // Backups come from other apps with all kinds of file types, so only filter pictures.
+            Intent i = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType(images ? "image/*" : "*/*")
+                    .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
+            try {
+                startActivityForResult(i, PICK);
+                return true;
+            } catch (ActivityNotFoundException e) {
+                picking = null;
+                return false;
+            }
+        }
+    }
+
+    private final class Client extends WebViewClient {
+        @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+            if (HOST.equals(r.getUrl().getHost())) return false;
+            try { startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl())); } catch (ActivityNotFoundException e) { /* no browser */ }
+            return true;
+        }
+
+        @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+            Uri u = r.getUrl();
+            if (!HOST.equals(u.getHost())) return null;
+            String path = u.getPath() == null ? "/" : u.getPath();
+            if (path.endsWith("/")) path += "index.html";
+            try {
+                InputStream in = getAssets().open("www" + path);
+                return new WebResourceResponse(mime(path), "utf-8", in);
+            } catch (IOException e) {
+                return new WebResourceResponse("text/plain", "utf-8", 404, "Not found", Collections.emptyMap(), null);
+            }
+        }
+    }
+
+    private static String mime(String p) {
+        switch (p.substring(p.lastIndexOf('.') + 1)) {
+            case "html": return "text/html";
+            case "js": return "text/javascript";
+            case "css": return "text/css";
+            case "svg": return "image/svg+xml";
+            case "png": return "image/png";
+            case "webmanifest": return "application/manifest+json";
+            default: return "application/octet-stream";
+        }
+    }
+}

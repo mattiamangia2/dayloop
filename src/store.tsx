@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { AppState, Habit } from './types'
+import { native } from './native'
 import { emptyState, sampleState } from './sample'
 
 const KEY = 'dayloop:v1'
@@ -27,7 +28,19 @@ export function isValidState(x: unknown): x is AppState {
   return !!s && s.version === 1 && Array.isArray(s.habits) && typeof s.logs === 'object'
 }
 
+/** In the Android app the habits live in a file shared with the widgets. */
+function readNative(): AppState | null {
+  try {
+    const parsed = JSON.parse(native?.getState() || 'null')
+    return isValidState(parsed) ? migrate(parsed) : null
+  } catch {
+    return null
+  }
+}
+
 function load(): AppState {
+  const shared = readNative()
+  if (shared) return shared
   try {
     for (const k of [KEY, ...OLD_KEYS]) {
       const raw = localStorage.getItem(k)
@@ -61,12 +74,26 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AppState>(load)
 
   useEffect(() => {
+    if (native) {
+      native.saveState(JSON.stringify(state))
+      return
+    }
     try {
       localStorage.setItem(KEY, JSON.stringify(state))
     } catch {
       /* ignore quota / private mode */
     }
   }, [state])
+
+  // A habit was tapped in a widget.
+  useEffect(() => {
+    const onChange = () => {
+      const s = readNative()
+      if (s) setState((cur) => (JSON.stringify(cur) === JSON.stringify(s) ? cur : s))
+    }
+    window.addEventListener('dayloop:native-change', onChange)
+    return () => window.removeEventListener('dayloop:native-change', onChange)
+  }, [])
 
   const setValue = useCallback((date: string, habitId: string, value: number) => {
     setState((s) => {

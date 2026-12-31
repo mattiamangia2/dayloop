@@ -1,0 +1,5 @@
+<resources>
+    <!-- Corners come from the phone, so the widgets match the others on the home screen. -->
+    <dimen name="w_radius">@android:dimen/system_app_widget_background_radius</dimen>
+    <dimen name="w_inner">@android:dimen/system_app_widget_inner_radius</dimen>
+</resources>
