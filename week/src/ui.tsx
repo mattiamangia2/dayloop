@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Icon } from '../../src/icons'
 import { useStore } from './store'
 
 /** Text that turns into an input when clicked. Enter or blur saves, Escape cancels. */
@@ -77,7 +78,7 @@ export function AddLine({ placeholder, onAdd }: { placeholder: string; onAdd: (t
       }}
     >
       <span className="plus" aria-hidden>
-        +
+        <Icon name="plus" size={18} stroke={2.4} />
       </span>
       <input value={v} onChange={(e) => setV(e.target.value)} placeholder={placeholder} aria-label={placeholder} />
     </form>
@@ -119,7 +120,7 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
         <div className="modal-head">
           <h3>{title}</h3>
           <button className="icon-btn" onClick={onClose} aria-label="Close">
-            ✕
+            <Icon name="x" />
           </button>
         </div>
         {children}
