@@ -1,0 +1,28 @@
+plugins { id 'com.android.application' }
+
+// The app shows the same web build as the site. Run "npm run build" in the repo root first.
+def webDist = file('../../dist')
+
+android {
+    namespace 'io.github.mattiamangia2.dayloop'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'io.github.mattiamangia2.dayloop'
+        minSdk 31
+        targetSdk 36
+        versionCode((findProperty('versionCode') ?: '3') as int)
+        versionName((findProperty('versionName') ?: '1.2') as String)
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets.main.assets.srcDirs += layout.buildDirectory.dir('web').get().asFile
+}
+
+tasks.register('copyWeb', Sync) {
+    doFirst { if (!new File(webDist, 'index.html').exists()) throw new GradleException('Run "npm run build" in the repo root first.') }
+    from webDist
+    into layout.buildDirectory.dir('web/www')
+}
+tasks.named('preBuild') { dependsOn 'copyWeb' }

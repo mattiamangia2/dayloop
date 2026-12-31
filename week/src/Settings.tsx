@@ -3,6 +3,7 @@ import { isValidState, useStore } from './store'
 import { Modal } from './ui'
 import { emptyState, sampleState, blankDays } from './sample'
 import { iso, mondayOf } from './dates'
+import { saveFile } from '../../src/native'
 import type { State } from './types'
 
 /** Untick everything for a new week; optionally clear the day plans and day labels too. */
@@ -27,12 +28,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
   const file = useRef<HTMLInputElement>(null)
 
   const exportData = () => {
-    const blob = new Blob([JSON.stringify(state)], { type: 'application/json' })
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = `week-at-a-glance-${iso(new Date())}.json`
-    a.click()
-    URL.revokeObjectURL(a.href)
+    saveFile(`week-at-a-glance-${iso(new Date())}.json`, JSON.stringify(state))
   }
 
   const importData = async (f: File) => {

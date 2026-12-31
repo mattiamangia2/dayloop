@@ -4,6 +4,7 @@ import { UICtx, type UI } from './ui'
 import type { View } from './types'
 import { todayKey } from './dates'
 import { dayStats, groupStreak } from './stats'
+import { native } from './native'
 import { Icon } from './icons'
 import { Ring } from './components/Ring'
 import { DayModal } from './components/DayModal'
@@ -45,6 +46,16 @@ export default function App() {
     const onHash = () => setView(readView())
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+
+  // Opened from a widget: show the page itself, without a window left open from before.
+  useEffect(() => {
+    const onOpen = () => {
+      setSettings(false)
+      setDayOpen(null)
+    }
+    window.addEventListener('dayloop:open', onOpen)
+    return () => window.removeEventListener('dayloop:open', onOpen)
   }, [])
 
   const go = useCallback((v: View) => {
@@ -159,7 +170,7 @@ export default function App() {
                 </button>
               </>
             ) : (
-              'Saved in this browser'
+              native ? 'Saved on this phone' : 'Saved in this browser'
             )}
           </div>
         </footer>
