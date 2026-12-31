@@ -1,5 +1,5 @@
 // Offline support: serve the app from cache when there is no connection.
-const CACHE = 'dayloop-v3'
+const CACHE = 'dayloop-v4'
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './manifest.webmanifest', './icon.svg'])))

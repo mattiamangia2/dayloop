@@ -35,6 +35,8 @@ const P: Record<string, ReactNode> = {
   sparkle: (<><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" /><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" /></>),
   stretch: (<><circle cx="12" cy="4" r="1.6" /><path d="M4 8l8 2 8-2M12 10v5l-3 6M12 15l3 6" /></>),
   // ui
+  loop: <path d="M12 4a8 8 0 11-6.9 4" strokeWidth="3.2" />,
+  yearLoop: <circle cx="12" cy="12" r="8" strokeWidth="4" strokeDasharray="1.8 2.39" strokeLinecap="butt" />,
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   plus: <path d="M12 5v14M5 12h14" />,
   minus: <path d="M5 12h14" />,

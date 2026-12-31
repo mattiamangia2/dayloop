@@ -14,9 +14,9 @@ import { Year } from './views/Year'
 import { Insights } from './views/Insights'
 
 const TABS: { id: View; label: string; icon: string }[] = [
-  { id: 'today', label: 'Today', icon: 'calendar' },
+  { id: 'today', label: 'Today', icon: 'loop' },
   { id: 'habits', label: 'Habits', icon: 'sliders' },
-  { id: 'year', label: 'Year', icon: 'grid' },
+  { id: 'year', label: 'Year', icon: 'yearLoop' },
   { id: 'insights', label: 'Insights', icon: 'bars' },
 ]
 
@@ -88,7 +88,6 @@ export default function App() {
 
   const t = dayStats(state, today)
   const perfect = useMemo(() => groupStreak(state, state.habits, today), [state, today])
-  const initial = (state.name || '?').trim().charAt(0).toUpperCase() || '?'
 
   return (
     <UICtx.Provider value={ui}>
@@ -96,7 +95,7 @@ export default function App() {
         <header className="topbar">
           <div className="brand">
             <span className="brand-mark">
-              <Icon name="check" size={16} stroke={3} />
+              <Icon name="loop" size={20} />
             </span>
             <span>Dayloop</span>
           </div>
@@ -108,9 +107,10 @@ export default function App() {
                 aria-selected={view === tab.id}
                 className={`tab ${view === tab.id ? 'on' : ''}`}
                 onClick={() => go(tab.id)}
+                aria-label={tab.label}
                 title={`${tab.label} (${i + 1})`}
               >
-                <Icon name={tab.icon} size={15} />
+                <Icon name={tab.icon} size={19} />
                 <span>{tab.label}</span>
               </button>
             ))}
@@ -120,7 +120,7 @@ export default function App() {
               <Icon name="grid" size={15} />
               <span className="hide-sm">My week</span>
             </a>
-            <button className="pill" onClick={() => go('today')} title="Done today">
+            <button className="pill hide-sm" onClick={() => go('today')} title="Done today">
               <Ring value={t.due ? t.done / t.due : 0} size={18} stroke={3} color={t.due && t.done === t.due ? 'var(--good)' : 'var(--text)'} />
               <b>
                 {t.done}/{t.due}
@@ -134,9 +134,6 @@ export default function App() {
             </div>
             <button className="icon-btn round" onClick={() => setSettings(true)} aria-label="Settings">
               <Icon name="settings" size={17} />
-            </button>
-            <button className="avatar" onClick={() => setSettings(true)} aria-label="Profile">
-              {initial}
             </button>
           </div>
         </header>

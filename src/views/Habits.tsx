@@ -134,7 +134,7 @@ export function Habits({ newSignal }: { newSignal: number }) {
 
   return (
     <div className="layout">
-      <section className="panel">
+      <section className="panel habits-panel">
         <div className="row-between head">
           <div>
             <div className="kicker">
@@ -254,25 +254,19 @@ export function Habits({ newSignal }: { newSignal: number }) {
           </div>
 
           <div className="form-top">
-            <div className="preview" style={{ ['--c' as string]: draft.color }}>
-              <span className="hcard-icon">
-                <Icon name={draft.icon} size={18} />
+            <div className="hpill big" style={{ ['--c' as string]: draft.color }} aria-hidden="true">
+              <span className="hpill-icon">
+                <Icon name={draft.icon} size={26} />
               </span>
-              <div className="dashes">
-                {Array.from({ length: 8 }, (_, i) => (
-                  <i key={i} />
-                ))}
-              </div>
-              <div className="hcard-meta">
-                {draft.time === 'any' ? 'Any time' : draft.time} · {dayCount ? scheduleLabel(draft.days) : 'no days yet'}
-              </div>
-              <div className="hcard-name">{draft.name || 'New habit'}</div>
-              <div className="hcard-foot">
-                <span className="hcard-state">Done</span>
-                <span className="hcheck">
-                  <Icon name="check" size={18} stroke={2.8} />
-                </span>
-              </div>
+              <span className="grow">
+                <b>{draft.name || 'New habit'}</b>
+                <small>
+                  {draft.time === 'any' ? 'Any time' : draft.time[0].toUpperCase() + draft.time.slice(1)} · {dayCount ? scheduleLabel(draft.days) : 'no days yet'}
+                </small>
+              </span>
+              <span className="round-btn hcheck">
+                <Icon name="check" size={26} stroke={2.8} />
+              </span>
             </div>
 
             <div className="form-fields">
