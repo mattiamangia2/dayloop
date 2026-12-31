@@ -42,7 +42,7 @@ Points: 10 per check-in, plus 25 for each perfect day (every due habit done). Ev
 
 ## Week at a Glance
 
-*Your week at a glance. It's handled.* One pastel board for everything that isn't a habit.
+*Your week at a glance. It's handled.* One board, in the same style as Dayloop, for everything that isn't a habit.
 
 ![Week at a Glance board](docs/screenshots/week-board.png)
 

@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useStore } from './store'
 import { CardView } from './cards'
 import { Sorter } from './Sorter'
 import { Settings, resetWeek } from './Settings'
 import { Editable, Modal } from './ui'
+import { Icon } from '../../src/icons'
 import { DAY_SHORT, iso, mondayOf, weekDates, weekdayIndex } from './dates'
 import { newCard } from './sample'
 import type { CardType } from './types'
@@ -27,23 +28,36 @@ export default function App() {
   const dates = weekDates()
   const today = weekdayIndex()
   const thisWeek = iso(mondayOf())
+
+  // On a phone the strip scrolls sideways: start at today.
+  const strip = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const el = strip.current!
+    const chip = el.children[today] as HTMLElement
+    el.scrollLeft = chip.offsetLeft - el.offsetLeft - 16 - chip.offsetWidth / 2
+  }, [today])
   const stale = state.weekOf !== thisWeek
 
   return (
     <div className="page">
       <header className="top">
-        <h1>
-          Your week at a glance. <em>it's handled.</em>
-        </h1>
+        <div className="brand">
+          <span className="brand-mark">
+            <Icon name="loop" size={20} />
+          </span>
+          Dayloop
+        </div>
         <a className="app-switch" href="../" title="Switch to Dayloop habits">
-          ✓ <span>Habits</span>
+          <Icon name="check" size={17} stroke={2.4} /> Habits
         </a>
         <button className="gear" onClick={() => setSettings(true)} aria-label="Settings">
-          ⚙
+          <Icon name="settings" size={20} />
         </button>
       </header>
+      <h1 className="title">Your week at a glance</h1>
+      <p className="subtitle">It's handled.</p>
 
-      <nav className="strip" aria-label="This week">
+      <nav className="strip" aria-label="This week" ref={strip}>
         {dates.map((d, i) => (
           <div key={i} className={`chip ${i === today ? 'today' : i < today ? 'past' : ''} k${i}`}>
             <span className="chip-date">
@@ -89,7 +103,7 @@ export default function App() {
 
       <footer className="foot">
         <button className="pill" onClick={() => setAdding(true)}>
-          + Add a card
+          <Icon name="plus" size={18} stroke={2.4} /> Add a card
         </button>
         <span className="dim small">Click any text to edit it. ⋯ on a card changes its colour or moves it.</span>
       </footer>
