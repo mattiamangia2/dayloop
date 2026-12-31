@@ -3,6 +3,7 @@ import type { Card, Color, FocusCard, Item, ListCard, MovesCard, PlanCard, Row, 
 import { COLORS } from './types'
 import { useStore } from './store'
 import { AddLine, Editable, Modal, Pic } from './ui'
+import { Icon } from '../../src/icons'
 import { DAY_LETTER, DAY_SHORT, weekdayIndex } from './dates'
 import { item, uid } from './sample'
 import { shrinkImage } from './images'
@@ -115,7 +116,7 @@ function ItemRow({ it, onChange, onDelete }: { it: Item; onChange: (it: Item) =>
   return (
     <li className={`item ${it.done ? 'done' : ''}`}>
       <button className="box" aria-label={it.done ? `Uncheck ${it.text}` : `Check ${it.text}`} aria-pressed={it.done} onClick={() => onChange({ ...it, done: !it.done })}>
-        {it.done ? '✓' : ''}
+        {it.done && <Icon name="check" size={17} stroke={3.2} />}
       </button>
       <button
         className="item-text"
@@ -174,11 +175,15 @@ function Focus({ card }: { card: FocusCard }) {
   const set = (fn: (c: FocusCard) => void) => updateCard<FocusCard>(card.id, fn)
   return (
     <Shell card={card}>
-      <button className={`big-check ${card.done ? 'on' : ''}`} aria-pressed={card.done} aria-label={card.done ? 'Mark not done' : 'Mark done'} onClick={() => set((c) => void (c.done = !c.done))}>
-        ✓
-      </button>
-      <Editable className={`focus-text ${card.done ? 'struck' : ''}`} value={card.text} onChange={(v) => set((c) => void (c.text = v))} placeholder="The one thing" />
-      <Editable className="focus-note" value={card.note} onChange={(v) => set((c) => void (c.note = v))} placeholder="+ a small note" />
+      <div className="focus-row">
+        <div className="focus-words">
+          <Editable className={`focus-text ${card.done ? 'struck' : ''}`} value={card.text} onChange={(v) => set((c) => void (c.text = v))} placeholder="The one thing" />
+          <Editable className="focus-note" value={card.note} onChange={(v) => set((c) => void (c.note = v))} placeholder="+ a small note" />
+        </div>
+        <button className={`big-check ${card.done ? 'on' : ''}`} aria-pressed={card.done} aria-label={card.done ? 'Mark not done' : 'Mark done'} onClick={() => set((c) => void (c.done = !c.done))}>
+          <Icon name="check" size={30} stroke={2.8} />
+        </button>
+      </div>
     </Shell>
   )
 }
@@ -215,7 +220,7 @@ function Moves({ card }: { card: MovesCard }) {
             onClick={() => updateCard<MovesCard>(card.id, (c) => void (c.marks[i] = (c.marks[i] + 1) % 3))}
           >
             <span className="mark-day">{DAY_LETTER[i]}</span>
-            <span className="dot">{m === 2 ? '✓' : ''}</span>
+            <span className="dot">{m === 2 && <Icon name="check" size={18} stroke={3.2} />}</span>
           </button>
         ))}
       </div>
