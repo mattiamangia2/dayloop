@@ -1,11 +1,11 @@
 # Dayloop for Android
 
-A small native app (Java, no libraries) that shows the Dayloop web build and adds five home screen widgets. It needs Android 12 or newer.
+A small native app (Java, no libraries) that shows the Dayloop web build and adds six home screen widgets. It needs Android 12 or newer.
 
 - `MainActivity`: shows the web app from files inside the APK. `src/native.ts` is the other side of the bridge.
 - `Store`: one JSON file with your habits, shared by the app and the widgets. Same format as a Dayloop backup.
 - `Stats`: the rules from `src/stats.ts` in Java. Change both together.
-- `Widgets`: draws the widgets. Colours are in `Palette.java`, `res/values/colors.xml` and `res/values-night/colors.xml`. Corners come from the phone.
+- `Widgets`: fills in the widgets. `Art` draws the loop, the year and the week. Colours are in `Palette.java`, `res/values/colors.xml` and `res/values-night/colors.xml`. Corners come from the phone.
 
 ## Build
 

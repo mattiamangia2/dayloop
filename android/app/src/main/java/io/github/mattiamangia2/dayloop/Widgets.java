@@ -7,12 +7,6 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Bitmap;
-import android.graphics.Canvas;
-import android.graphics.Color;
-import android.graphics.Paint;
-import android.graphics.RectF;
-import android.graphics.drawable.Icon;
 import android.os.Bundle;
 import android.util.TypedValue;
 import android.view.View;
@@ -20,11 +14,13 @@ import android.widget.RemoteViews;
 import org.json.JSONException;
 import org.json.JSONObject;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.ZoneId;
+import java.time.format.TextStyle;
 import java.util.List;
 import java.util.Locale;
 
-/** Draws the five home screen widgets. */
+/** Draws the home screen widgets. The rings and circles are pictures; see Art. */
 final class Widgets {
     private Widgets() {}
 
@@ -43,6 +39,7 @@ final class Widgets {
     public static final class Next extends Base {}
     public static final class Streak extends Base {}
     public static final class Year extends Base {}
+    public static final class Week extends Base {}
 
     /** Name used by the web page -> widget. */
     static Class<?> byName(String name) {
@@ -51,13 +48,14 @@ final class Widgets {
             case "next": return Next.class;
             case "streak": return Streak.class;
             case "year": return Year.class;
+            case "week": return Week.class;
             default: return Today.class;
         }
     }
 
     static void updateAll(Context c) {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
-        for (Class<?> k : new Class<?>[] {Today.class, Ring.class, Next.class, Streak.class, Year.class})
+        for (Class<?> k : new Class<?>[] {Today.class, Ring.class, Next.class, Streak.class, Year.class, Week.class})
             for (int id : m.getAppWidgetIds(new ComponentName(c, k))) update(c, m, k, id);
         scheduleMidnight(c);
     }
@@ -81,6 +79,7 @@ final class Widgets {
         else if (kind == Ring.class) v = ring(c, s);
         else if (kind == Next.class) v = next(c, s);
         else if (kind == Streak.class) v = streak(c, s);
+        else if (kind == Week.class) v = week(c, s, w > 0 ? w : 276, h > 0 ? h : 102);
         else v = year(c, s, w > 0 ? w : 276, h > 0 ? h : 456);
         m.updateAppWidget(id, v);
     }
@@ -91,7 +90,7 @@ final class Widgets {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_today);
         List<Stats.Habit> due = s.dueToday();
         int[] d = s.day(s.today);
-        setRing(v, s, due, 32, 5);
+        setRing(c, v, s, due, 34, 5.5f, false);
         v.setTextViewText(R.id.subtitle, d[0] + " of " + d[1] + " done");
         v.setTextViewText(R.id.streak, String.valueOf(s.streak()));
         v.setOnClickPendingIntent(R.id.header, open(c, "today"));
@@ -113,7 +112,7 @@ final class Widgets {
         for (Stats.Habit h : due) {
             RemoteViews t = new RemoteViews(c.getPackageName(), R.layout.item_habit);
             t.setViewLayoutHeight(R.id.habit_bg, tile, TypedValue.COMPLEX_UNIT_DIP);
-            setHabit(c, t, s, h);
+            setHabit(c, t, s, h, false);
             t.setOnClickFillInIntent(R.id.habit, new Intent()
                     .putExtra(TapReceiver.HABIT, h.id).putExtra(TapReceiver.DAY, s.today.toString()));
             items.addItem(h.id.hashCode(), t);
@@ -127,15 +126,15 @@ final class Widgets {
 
     private static RemoteViews ring(Context c, Stats s) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_ring);
-        ringTile(c, v, s, 84, 10);
-        nextHabit(c, v, s);
+        ringTile(c, v, s, 114, 21, true);
+        nextHabit(c, v, s, true);
         return v;
     }
 
     private static RemoteViews next(Context c, Stats s) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_next);
-        ringTile(c, v, s, 62, 8);
-        nextHabit(c, v, s);
+        ringTile(c, v, s, 74, 11, false);
+        nextHabit(c, v, s, false);
         return v;
     }
 
@@ -150,41 +149,91 @@ final class Widgets {
 
     private static RemoteViews year(Context c, Stats s, int w, int h) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_year);
-        int perfect = 0;
+        int year = s.today.getYear(), perfect = 0, done = 0, due = 0;
         float[][] share = new float[12][];
         for (int m = 0; m < 12; m++) {
-            LocalDate first = LocalDate.of(s.today.getYear(), m + 1, 1);
+            LocalDate first = LocalDate.of(year, m + 1, 1);
             share[m] = new float[first.lengthOfMonth()];
             for (int i = 0; i < share[m].length; i++) {
                 LocalDate d = first.plusDays(i);
+                share[m][i] = -1; // nothing due, or still to come
                 if (d.isAfter(s.today)) continue;
                 int[] r = s.day(d);
                 if (r[1] == 0) continue;
                 share[m][i] = (float) r[0] / r[1];
+                done += r[0];
+                due += r[1];
                 if (r[0] == r[1]) perfect++;
             }
         }
-        v.setTextViewText(R.id.title, String.valueOf(s.today.getYear()));
+        String pct = percent(done, due);
+        v.setTextViewText(R.id.title, String.valueOf(year));
         v.setTextViewText(R.id.subtitle, perfect + (perfect == 1 ? " perfect day" : " perfect days"));
-        int bw = Math.max(120, w - 40), bh = Math.max(120, h - 68);
-        v.setIcon(R.id.wall, "setImageIcon", wall(share, bw, bh, false), wall(share, bw, bh, true));
+        v.setIcon(R.id.wall, "setImageIcon", Art.year(share, pct, false), Art.year(share, pct, true));
+        v.setContentDescription(R.id.wall, pct + " of habits done in " + year);
+
+        v.setViewVisibility(R.id.stats, h >= 340 ? View.VISIBLE : View.GONE);
+        YearMonth now = YearMonth.from(s.today), before = now.minusMonths(1);
+        stat(v, R.id.stat1_bg, R.id.stat1, R.id.stat1_label, String.valueOf(s.streak()), "in a row", Palette.AMBER);
+        stat(v, R.id.stat2_bg, R.id.stat2, R.id.stat2_label, month(s, now), name(now), Palette.ACCENT);
+        stat(v, R.id.stat3_bg, R.id.stat3, R.id.stat3_label, month(s, before), name(before), Palette.GOOD);
         v.setOnClickPendingIntent(android.R.id.background, open(c, "year"));
+        return v;
+    }
+
+    private static void stat(RemoteViews v, int bg, int value, int label, String text, String name, int color) {
+        v.setTextViewText(value, text);
+        v.setTextViewText(label, name);
+        v.setColorInt(bg, "setColorFilter", Art.mix(color, Palette.BG_LIGHT, .3f), Art.mix(color, Palette.BG_DARK, .22f));
+        v.setColorInt(value, "setTextColor", Palette.INK, Art.mix(color, 0xFFFFFFFF, .75f));
+    }
+
+    private static String month(Stats s, YearMonth m) {
+        int done = 0, due = 0;
+        for (LocalDate d = m.atDay(1); !d.isAfter(m.atEndOfMonth()) && !d.isAfter(s.today); d = d.plusDays(1)) {
+            int[] r = s.day(d);
+            done += r[0];
+            due += r[1];
+        }
+        return percent(done, due);
+    }
+
+    private static String name(YearMonth m) { return m.getMonth().getDisplayName(TextStyle.FULL, Locale.ENGLISH); }
+
+    private static String percent(int done, int due) { return due == 0 ? "–" : Math.round(100f * done / due) + "%"; }
+
+    private static RemoteViews week(Context c, Stats s, int w, int h) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_week);
+        LocalDate monday = s.today.minusDays(s.today.getDayOfWeek().getValue() - 1);
+        float[] share = new float[7];
+        int perfect = 0;
+        for (int i = 0; i < 7; i++) {
+            LocalDate d = monday.plusDays(i);
+            int[] r = d.isAfter(s.today) ? new int[2] : s.day(d);
+            share[i] = r[1] == 0 ? 0 : (float) r[0] / r[1];
+            if (share[i] == 1) perfect++;
+        }
+        int bw = Math.max(140, w - 28), bh = Math.max(56, Math.min(120, h - 24));
+        v.setIcon(R.id.wall, "setImageIcon", Art.week(share, monday, s.today, bw, bh, false), Art.week(share, monday, s.today, bw, bh, true));
+        v.setContentDescription(R.id.wall, "This week: " + perfect + " perfect days");
+        v.setOnClickPendingIntent(android.R.id.background, open(c, "today"));
         return v;
     }
 
     // ---- shared pieces ----
 
-    private static void ringTile(Context c, RemoteViews v, Stats s, int size, int stroke) {
+    private static void ringTile(Context c, RemoteViews v, Stats s, float size, float stroke, boolean icons) {
         int[] d = s.day(s.today);
-        setRing(v, s, s.dueToday(), size, stroke);
+        setRing(c, v, s, s.dueToday(), size, stroke, icons);
         v.setTextViewText(R.id.ring_text, d[0] + "/" + d[1]);
         v.setOnClickPendingIntent(R.id.ring_tile, open(c, "today"));
     }
 
-    private static void nextHabit(Context c, RemoteViews v, Stats s) {
+    /** The first habit still to do. Solid: a full tile without the round button. */
+    private static void nextHabit(Context c, RemoteViews v, Stats s, boolean solid) {
         for (Stats.Habit h : s.dueToday()) {
             if (s.done(s.today, h)) continue;
-            setHabit(c, v, s, h);
+            setHabit(c, v, s, h, solid);
             Intent i = new Intent(c, TapReceiver.class)
                     .putExtra(TapReceiver.HABIT, h.id).putExtra(TapReceiver.DAY, s.today.toString());
             v.setOnClickPendingIntent(R.id.habit, PendingIntent.getBroadcast(c, 3, i,
@@ -193,23 +242,29 @@ final class Widgets {
         }
         // Nothing left to do.
         boolean any = s.day(s.today)[1] > 0;
-        tile(v, any ? "All done" : s.habits.isEmpty() ? "Add a habit" : "Free today", "", Palette.GOOD, any,
+        tile(v, any ? "All done" : s.habits.isEmpty() ? "Add a habit" : "Free today", "", Palette.GOOD, any || solid,
                 R.drawable.ic_h_sparkle, any ? R.drawable.ic_h_check : R.drawable.ic_h_plus);
+        if (solid) hideButton(v);
         v.setOnClickPendingIntent(R.id.habit, open(c, any ? "today" : "habits"));
     }
 
-    private static void setHabit(Context c, RemoteViews v, Stats s, Stats.Habit h) {
+    private static void setHabit(Context c, RemoteViews v, Stats s, Stats.Habit h, boolean solid) {
         double val = s.value(s.today, h);
         boolean count = !h.kind.equals("check"), done = val >= h.target;
-        int icon = c.getResources().getIdentifier("ic_h_" + h.icon.toLowerCase(Locale.ROOT), "drawable", c.getPackageName());
-        tile(v, h.name, count ? num(val) + "/" + num(h.target) : "", h.color, done,
-                icon == 0 ? R.drawable.ic_h_sparkle : icon,
+        tile(v, h.name, count ? num(val) + "/" + num(h.target) : "", h.color, done || solid,
+                icon(c, h.icon),
                 count && !done ? R.drawable.ic_h_plus : R.drawable.ic_h_check);
+        if (solid) hideButton(v);
         v.setContentDescription(R.id.habit, h.name + (done ? ", done" : ", not done"));
     }
 
+    private static void hideButton(RemoteViews v) {
+        v.setViewVisibility(R.id.habit_circle, View.GONE);
+        v.setViewVisibility(R.id.habit_action, View.GONE);
+    }
+
     private static void tile(RemoteViews v, String name, String amount, int color, boolean done, int icon, int action) {
-        int bgL = done ? color : mix(color, Palette.PANEL_LIGHT, .24f), bgD = done ? color : mix(color, Palette.PANEL_DARK, .16f);
+        int bgL = done ? color : Art.mix(color, Palette.PANEL_LIGHT, .24f), bgD = done ? color : Art.mix(color, Palette.BG_DARK, .24f);
         int textD = done ? Palette.INK : Palette.CREAM, accentD = done ? Palette.INK : color;
         v.setTextViewText(R.id.habit_name, name);
         v.setTextViewText(R.id.habit_amount, amount);
@@ -224,59 +279,13 @@ final class Widgets {
         v.setColorInt(R.id.habit_amount, "setTextColor", Palette.INK, textD);
     }
 
-    private static void setRing(RemoteViews v, Stats s, List<Stats.Habit> due, int size, int stroke) {
-        v.setIcon(R.id.ring, "setImageIcon", ringIcon(s, due, size, stroke, Palette.TRACK_LIGHT), ringIcon(s, due, size, stroke, Palette.TRACK_DARK));
+    private static void setRing(Context c, RemoteViews v, Stats s, List<Stats.Habit> due, float size, float stroke, boolean icons) {
+        v.setIcon(R.id.ring, "setImageIcon", Art.loop(c, s, due, size, stroke, icons, false), Art.loop(c, s, due, size, stroke, icons, true));
     }
 
-    /** One segment per habit due today, in the habit's colour once it is done. */
-    private static Icon ringIcon(Stats s, List<Stats.Habit> due, float size, float stroke, int track) {
-        int px = 288;
-        float k = px / size, sw = stroke * k;
-        Bitmap b = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888);
-        Canvas cv = new Canvas(b);
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(sw);
-        p.setStrokeCap(Paint.Cap.ROUND);
-        RectF r = new RectF(sw / 2, sw / 2, px - sw / 2, px - sw / 2);
-        int n = due.size();
-        if (n <= 1) {
-            p.setColor(n == 1 && s.done(s.today, due.get(0)) ? due.get(0).color : track);
-            cv.drawOval(r, p);
-            return Icon.createWithBitmap(b);
-        }
-        float step = 360f / n;
-        // Round caps stick out by half a stroke on each side, so leave room for them.
-        float gap = Math.min(step * .7f, (float) Math.toDegrees(1.35f * sw / (r.width() / 2)));
-        for (int i = 0; i < n; i++) {
-            Stats.Habit h = due.get(i);
-            p.setColor(s.done(s.today, h) ? h.color : track);
-            cv.drawArc(r, -90 + i * step + gap / 2, step - gap, false, p);
-        }
-        return Icon.createWithBitmap(b);
-    }
-
-    /** 12 columns of days, darker orange the more habits were done. */
-    private static Icon wall(float[][] share, int w, int h, boolean night) {
-        float k = 2;
-        Bitmap b = Bitmap.createBitmap((int) (w * k), (int) (h * k), Bitmap.Config.ARGB_8888);
-        Canvas cv = new Canvas(b);
-        cv.scale(k, k);
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setTextAlign(Paint.Align.CENTER);
-        p.setTextSize(12);
-        int empty = night ? Palette.TRACK_DARK : Palette.TRACK_LIGHT, panel = night ? Palette.PANEL_DARK : Palette.PANEL_LIGHT;
-        float cw = w / 12f, top = 18, ch = (h - top) / 31f;
-        for (int m = 0; m < 12; m++) {
-            p.setColor(night ? Palette.DIM_DARK : Palette.DIM_LIGHT);
-            cv.drawText("JFMAMJJASOND".substring(m, m + 1), m * cw + cw / 2, 10, p);
-            for (int d = 0; d < share[m].length; d++) {
-                float f = share[m][d];
-                p.setColor(f == 0 ? empty : mix(Palette.ACCENT, panel, f == 1 ? 1 : .25f + .5f * f));
-                cv.drawRoundRect(m * cw + 2, top + d * ch + 1.5f, (m + 1) * cw - 2, top + (d + 1) * ch - 1.5f, 3, 3, p);
-            }
-        }
-        return Icon.createWithBitmap(b);
+    static int icon(Context c, String name) {
+        int id = c.getResources().getIdentifier("ic_h_" + name.toLowerCase(Locale.ROOT), "drawable", c.getPackageName());
+        return id == 0 ? R.drawable.ic_h_sparkle : id;
     }
 
     private static PendingIntent open(Context c, String view) {
@@ -287,11 +296,5 @@ final class Widgets {
 
     private static String num(double d) {
         return d == Math.rint(d) ? String.valueOf((long) d) : String.valueOf(d);
-    }
-
-    private static int mix(int a, int b, float f) {
-        return Color.rgb(Math.round(Color.red(a) * f + Color.red(b) * (1 - f)),
-                Math.round(Color.green(a) * f + Color.green(b) * (1 - f)),
-                Math.round(Color.blue(a) * f + Color.blue(b) * (1 - f)));
     }
 }

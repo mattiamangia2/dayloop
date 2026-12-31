@@ -6,10 +6,11 @@ const APK = 'https://github.com/mattiamangia2/habit_tracker/releases/latest/down
 
 const KINDS: { id: WidgetKind; name: string; text: string }[] = [
   { id: 'today', name: "Today's habits", text: 'Tap a habit to mark it done' },
-  { id: 'ring', name: 'Day ring', text: 'Your progress and the next habit' },
+  { id: 'ring', name: 'Loop', text: 'Your progress and the next habit' },
   { id: 'next', name: 'Next habit', text: 'One tap to finish it' },
   { id: 'streak', name: 'Streak', text: 'Perfect days in a row' },
-  { id: 'year', name: 'Year wall', text: 'Every day of the year' },
+  { id: 'year', name: 'Year loop', text: 'One line for each day' },
+  { id: 'week', name: 'This week', text: 'Seven days, one ring each' },
 ]
 
 /** In the Android app: add widgets. In an Android browser: where to get the app. */

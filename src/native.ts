@@ -8,7 +8,7 @@ interface NativeBridge {
   addWidget: (kind: WidgetKind) => boolean
 }
 
-export type WidgetKind = 'today' | 'ring' | 'next' | 'streak' | 'year'
+export type WidgetKind = 'today' | 'ring' | 'next' | 'streak' | 'year' | 'week'
 
 export const native = (window as unknown as { DayloopNative?: NativeBridge }).DayloopNative
 

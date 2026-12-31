@@ -72,7 +72,7 @@ time.sleep(8)
 shot('01-app')
 assert len(state()['habits']) == 8, 'sample habits were not shared with the widgets'
 
-for i, name in enumerate(["Today's habits", 'Day ring', 'Next habit', 'Streak', 'Year wall']):
+for i, name in enumerate(["Today's habits", 'Loop', 'Next habit', 'Streak', 'Year loop', 'This week']):
     sh(f'am start -W -n {PKG}/.MainActivity')
     time.sleep(2)
     if not any(re.search('Home screen widgets', t + d, re.I) for t, d, _ in nodes()):

@@ -1,8 +1,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="8dp" android:background="@drawable/bg_widget" android:clipToOutline="true">
-    <FrameLayout android:id="@+id/ring_tile" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginBottom="8dp" android:background="@drawable/bg_panel">
-        <ImageView android:id="@+id/ring" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_marginTop="10dp" android:layout_marginStart="10dp" android:layout_marginEnd="10dp" android:layout_marginBottom="28dp" android:contentDescription="@null" />
-        <TextView android:id="@+id/ring_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:layout_marginBottom="9dp" android:textColor="@color/w_text" android:textSize="22sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" />
-        <TextView android:id="@+id/ring_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="bottom|center_horizontal" android:layout_marginBottom="9dp" android:text="Today" android:textColor="@color/w_dim" android:textSize="13sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" />
+    <FrameLayout android:id="@+id/ring_tile" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginBottom="8dp">
+        <ImageView android:id="@+id/ring" android:layout_width="match_parent" android:layout_height="match_parent"  android:contentDescription="@null" />
+        <TextView android:id="@+id/ring_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:textColor="@color/w_text" android:textSize="22sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" />
     </FrameLayout>
     <include layout="@layout/item_habit" />
 </LinearLayout>
