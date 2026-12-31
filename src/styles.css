@@ -50,7 +50,7 @@ p { margin: 4px 0; }
 .xsmall { font-size: 14px; }
 .mono { font-variant-numeric: tabular-nums; }
 .num { font-variant-numeric: tabular-nums; font-weight: 700; letter-spacing: -0.02em; }
-.num small { font-size: 0.65em; font-weight: 500; margin-left: 1px; }
+.num small { font-size: 0.8em; font-weight: 500; margin-left: 1px; }
 .num.xl { font-size: 26px; display: block; }
 .r { text-align: right; justify-self: end; display: inline-flex; align-items: center; gap: 4px; }
 .grow { flex: 1; min-width: 0; }
@@ -193,6 +193,8 @@ kbd {
 .hpill:focus-visible { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--text); }
 .hpill b, .hpill small { display: block; }
 .hpill b { font-size: 18px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+.hpill b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.hpill-streak { white-space: nowrap; }
 .hpill small { font-size: 15px; color: #c9beb5; margin-top: 1px; }
 .hpill-icon {
   width: 48px; height: 48px; margin-right: 4px; border-radius: 99px; display: grid; place-items: center; flex: none;
@@ -223,7 +225,7 @@ button.round-btn:active { transform: scale(0.92); }
 /* ---------- habits ---------- */
 .htable { display: flex; flex-direction: column; }
 .hrow {
-  display: grid; grid-template-columns: 22px minmax(170px, 1.3fr) auto minmax(120px, 1.2fr) 54px 62px;
+  display: grid; grid-template-columns: 22px minmax(200px, 1.7fr) 172px minmax(120px, 1fr) 54px 62px;
   align-items: center; gap: 14px; padding: 10px 8px; border-radius: 34px; margin-top: 6px;
   background: color-mix(in srgb, var(--c, transparent) 14%, var(--bg)); cursor: pointer; transition: background 0.2s;
 }
@@ -281,7 +283,8 @@ button.round-btn:active { transform: scale(0.92); }
 .swatches button { width: 38px; height: 38px; border-radius: 99px; transition: transform 0.15s; }
 .swatches button:hover { transform: scale(1.1); }
 .swatches button.on { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--text); }
-.presets { display: flex; gap: 10px; }
+.presets { display: flex; gap: 14px; white-space: nowrap; }
+.form .row-between { flex-wrap: wrap; }
 .presets .link { color: var(--dim); font-size: 14px; text-decoration: none; }
 .presets .link:hover { color: var(--text); }
 .presets .link.on { color: var(--accent); }
@@ -337,6 +340,7 @@ button.round-btn:active { transform: scale(0.92); }
 
 /* ---------- insights ---------- */
 .insights-head { margin: 4px 0 0; flex-wrap: wrap; }
+.insights-head .seg button { flex: none; }
 .ins-grid { display: grid; grid-template-columns: minmax(240px, 0.9fr) minmax(0, 2fr) minmax(220px, 0.9fr); gap: 14px; }
 .ins-grid2 { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 14px; }
 .donut-card { display: flex; flex-direction: column; gap: 14px; }
@@ -453,3 +457,9 @@ button.round-btn:active { transform: scale(0.92); }
 }
 .offday-item .tile { width: 32px; height: 32px; }
 .offday-item small { color: var(--dim); }
+
+/* Room for the habit name on phones: no "less" button while there is nothing to take away. */
+@media (max-width: 600px) {
+  .hpill .less:disabled { display: none; }
+  .hpill.big .hpill-icon, .hpill.big .hcheck { width: 58px; height: 58px; }
+}

@@ -4,7 +4,7 @@ Two personal apps that run entirely in the browser: no account, no server.
 
 | App | What it's for | Open it |
 | --- | --- | --- |
-| **Dayloop** | Habits, streaks and a year wall | https://mattiamangia2.github.io/habit_tracker/ |
+| **Dayloop** | Habits, streaks and your year in one circle | https://mattiamangia2.github.io/habit_tracker/ |
 | **Week at a Glance** | One board for the whole week: to-dos, plans, dinners, sorted screenshots | https://mattiamangia2.github.io/habit_tracker/week/ |
 
 Switch between them with the **My week** button in Dayloop's top bar and the **✓ Habits** button next to the gear in Week at a Glance.
@@ -15,11 +15,11 @@ Switch between them with the **My week** button in Dayloop's top bar and the **�
 
 ## Dayloop
 
-A habit tracker with streaks, points and a wall of the whole year.
+A habit tracker where every day is a loop to close.
 
-- **Today**: a coloured card per habit due that day. Tap the check to mark it done, or use +/− for count and minutes habits. The week strip lets you go back and fill in past days. The sidebar has today's ring, your perfect-day streak, your level and points, and the next milestone. Habits not scheduled today are listed underneath.
+- **Today**: your day as a loop, with one segment per habit that fills as you do it. Below it, the next habit is highlighted and the others follow. Tap the check to mark one done, or use +/− for count and minutes habits. Tapping a segment works too. The week strip lets you go back and fill in past days. Finished habits fold away under **Show done**.
 - **Habits**: every habit with its schedule, the last 30 days, completion rate and current streak. Click a row to edit it, drag the handle to reorder. The form on the right adds new habits (yes/no, count or minutes; time of day; icon; colour; days).
-- **Year**: a 12 × 31 wall of the year. Filter by habit, click any day to correct it, or replay the year. It also shows streaks, completion, month-by-month bars and milestones.
+- **Year**: the year as a circle, one line per day, longer on full days. Tap or drag around the circle to pick a day, then open it to correct it. Filter by habit, or replay the year. It also shows streaks, month-by-month bars and milestones.
 - **Insights**: done-vs-due for the last 4 weeks, 12 weeks or year, compared with the period before. Shows week-by-week and weekday charts, a per-habit breakdown (click one to focus on it) and plain-language findings.
 
 | Habits | Year |
@@ -28,7 +28,7 @@ A habit tracker with streaks, points and a wall of the whole year.
 
 ![Insights view](docs/screenshots/dayloop-insights.png)
 
-Keyboard: `1`–`4` switch views. On Today, the arrow keys move between cards, `Enter` checks one off, and `[` / `]` change the day.
+Keyboard: `1`–`4` switch views. On Today, the arrow keys move between habits, `Enter` checks one off, and `[` / `]` change the day.
 
 Points: 10 per check-in, plus 25 for each perfect day (every due habit done). Every 1,000 points is a level.
 

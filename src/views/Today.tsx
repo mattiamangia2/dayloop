@@ -291,7 +291,7 @@ function HabitPill({ habit: h, date, big, focused, onFocus, onToggle, onSet }: {
       </span>
       {h.kind !== 'check' && (
         <>
-          <button className="round-btn" onClick={() => onSet(Math.max(0, v - step))} aria-label={`Less ${h.name}`} disabled={v === 0}>
+          <button className="round-btn less" onClick={() => onSet(Math.max(0, v - step))} aria-label={`Less ${h.name}`} disabled={v === 0}>
             <Icon name="minus" size={18} stroke={2.6} />
           </button>
           {!done && (
