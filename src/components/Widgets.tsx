@@ -42,7 +42,7 @@ export function Widgets() {
           {asked && (
             <p className="dim small" role="status">
               {asked === 'yes' ? 'Nothing happened? ' : 'Your home screen needs you to add it by hand. '}
-              Hold a finger on an empty part of your home screen, tap Widgets, then look for Dayloop.
+              Pinch your home screen with two fingers, tap Widgets, then look for Dayloop. On Honor phones it can be under Cards, then Classic widgets.
             </p>
           )}
         </>
