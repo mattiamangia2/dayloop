@@ -4,12 +4,16 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.appwidget.AppWidgetManager;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.ComponentName;
+import android.content.ContentValues;
 import android.content.Intent;
 import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.MediaStore;
+import android.util.Base64;
 import android.view.View;
 import android.view.WindowInsets;
 import android.webkit.JavascriptInterface;
@@ -123,6 +127,29 @@ public final class MainActivity extends Activity {
                     toast("No app found to save files");
                 }
             });
+        }
+
+        /** Saves a PNG in Pictures/Dayloop and opens the share screen. */
+        @JavascriptInterface public void shareImage(String name, String base64) {
+            ContentValues v = new ContentValues();
+            v.put(MediaStore.Images.Media.DISPLAY_NAME, name.endsWith(".png") ? name : name + ".png");
+            v.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
+            v.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Dayloop");
+            Uri uri = null;
+            try {
+                byte[] png = Base64.decode(base64, Base64.DEFAULT);
+                uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+                if (uri == null) throw new IOException("no place to save");
+                try (OutputStream out = getContentResolver().openOutputStream(uri)) { out.write(png); }
+            } catch (IOException | RuntimeException e) {
+                if (uri != null) getContentResolver().delete(uri, null, null);
+                runOnUiThread(() -> toast("Could not save the picture"));
+                return;
+            }
+            Intent send = new Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, uri)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            send.setClipData(ClipData.newRawUri(null, uri));
+            runOnUiThread(() -> startActivity(Intent.createChooser(send, null)));
         }
 
         /** Asks the home screen to add a widget. False when this home screen can't do it. */
