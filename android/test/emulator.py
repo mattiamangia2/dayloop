@@ -170,6 +170,15 @@ for page in range(3):
 sh(f'am start -W -n {PKG}/.MainActivity')
 time.sleep(3)
 shot('11-app-after')
+press('.app-switch')
+time.sleep(4)
+assert '/week/' in web('location.href')
+shot('13-week')
+web('window.scrollTo(0, 900)'); time.sleep(2); shot('13-week-2')
+web('window.scrollTo(0, 99999)'); time.sleep(2); shot('13-week-3')
+press('[aria-label=Settings]')
+shot('13-week-settings')
+web("location.href = '../index.html'"); time.sleep(4)
 
 # Smaller screens give lower widgets, with less room for the tiles.
 for density in (460, 520):
