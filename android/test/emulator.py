@@ -189,6 +189,12 @@ assert web("document.documentElement.dataset.theme") == 'light'
 shot('14-settings-it-light')
 press('.modal-head .icon-btn')
 shot('14-app-it-light')
+raw = subprocess.run(['adb', 'exec-out', 'screencap'], capture_output=True, check=True).stdout
+width = int.from_bytes(raw[:4], 'little')
+top = raw[16 + (4 * width + width // 2) * 4:][:3]
+assert min(top) > 200, f'the status bar is dark on the light theme: {list(top)}'
+# The home screen opens on the page it was left on. A second press goes to the first one.
+sh('input keyevent HOME'); time.sleep(3)
 sh('input keyevent HOME'); time.sleep(3)
 for page in range(4):
     if any(t == 'Oggi' for t, _, _ in nodes()):
@@ -199,7 +205,7 @@ find('^\\d+ di \\d+ fatte$')
 find('^Pagina 1/')
 for page in range(3):
     shot(f'14-widgets-it-{page}')
-    sh('input swipe 150 1200 900 1200 150'); time.sleep(2)
+    sh('input swipe 900 1200 150 1200 150'); time.sleep(2)
 # Auto follows the phone, also while the app is open.
 sh(f'am start -W -n {PKG}/.MainActivity'); time.sleep(3)
 press('[aria-label=Impostazioni]')
