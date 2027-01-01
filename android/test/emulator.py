@@ -327,6 +327,15 @@ web("document.querySelector('.reminder').scrollIntoView({ block: 'center' })"); 
 shot('15-reminder-form-ok')
 press('.form .btn.primary')
 
+
+def shot_today(name):
+    web("location.hash = '#today'"); time.sleep(2)
+    web("window.scrollTo(0, 0)"); time.sleep(2)
+    shot(name)
+
+
+shot_today('16-today-before')
+
 # On time, with the phone asleep.
 sh('dumpsys battery unplug; input keyevent SLEEP'); time.sleep(2)
 print(sh('dumpsys deviceidle force-idle'))
@@ -340,6 +349,9 @@ tap('^(?i:done)$')
 assert logged('Drink tea') == 1, 'the Done button did not save'
 gone('Drink tea')
 sh('cmd statusbar collapse')
+
+open_app()
+shot_today('16-today-after')
 
 # Two habits at the same time share one notification. What is done elsewhere leaves it.
 open_app()
