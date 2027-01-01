@@ -305,7 +305,8 @@ zone = lambda n: 'Etc/GMT' + (f'-{n}' if n > 0 else f'+{-n}' if n < 0 else '')
 sh(f'cmd alarm set-timezone {zone(ahead)}')
 sh(f'am force-stop {PKG}')
 open_app()
-assert int(sh('date +%H').strip()) == 9, sh('date')
+# 10 when a new hour started since the line above.
+assert int(sh('date +%H').strip()) in (9, 10), sh('date')
 
 # The first reminder asks for the permissions.
 new_habit('Drink tea', None)
