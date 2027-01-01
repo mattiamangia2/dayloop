@@ -7,6 +7,7 @@ import { Support } from './Support'
 import { Widgets } from './Widgets'
 import { tr } from '../prefs'
 import { Look } from './Look'
+import { CalendarSettings } from './Agenda'
 
 export function Settings({ onClose }: { onClose: () => void }) {
   const { state, setName, replace, startFresh, loadSample } = useStore()
@@ -51,6 +52,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
         </label>
 
         <Look />
+        <CalendarSettings />
         <Widgets />
 
         <div className="kicker" style={{ marginTop: 18 }}>{tr('Your data', 'I tuoi dati')}</div>

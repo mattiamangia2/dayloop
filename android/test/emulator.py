@@ -406,6 +406,64 @@ gone('Evening walk')
 sh(f'cmd alarm set-timezone {zone(ahead + 2)}')
 wait_for('Evening walk', 40)
 
+# ---- calendar ----
+CAL = 'content://com.android.calendar'
+SYNC = 'caller_is_syncadapter=true&account_name=anna@example.com&account_type=LOCAL'
+
+
+def insert(uri, **values):
+    binds = ' '.join(f"--bind '{k}:{'i' if isinstance(v, int) and v < 2**31 else 'l' if isinstance(v, int) else 's'}:{v}'" for k, v in values.items())
+    sh(f"content insert --uri '{uri}' {binds}")
+
+
+def calendar(name, color):
+    insert(f'{CAL}/calendars?{SYNC}', account_name='anna@example.com', account_type='LOCAL', name=name, calendar_displayName=name,
+           calendar_color=color, calendar_access_level=700, ownerAccount='anna@example.com', visible=1, sync_events=1)
+    row = sh(f"""content query --uri {CAL}/calendars --projection _id --where "name='{name}'" """)
+    return int(re.search(r'_id=(\d+)', row)[1])
+
+
+personal, work = calendar('Personal', -10835511), calendar('Work', -2729414)
+now = int(sh('date +%s').strip())
+midnight = now - (int(sh('date +%H').strip()) * 60 + int(sh('date +%M').strip())) * 60 - now % 60
+utc_day = (now + (ahead + 2) * 3600) // 86400 * 86400
+tz = zone(ahead + 2)
+insert(f'{CAL}/events', calendar_id=personal, title='Anna birthday', dtstart=utc_day * 1000, dtend=(utc_day + 86400) * 1000, allDay=1, eventTimezone='UTC')
+insert(f'{CAL}/events', calendar_id=personal, title='Trip tomorrow', dtstart=(utc_day + 86400) * 1000, dtend=(utc_day + 2 * 86400) * 1000, allDay=1, eventTimezone='UTC')
+insert(f'{CAL}/events', calendar_id=work, title='Team meeting', dtstart=(midnight + 15 * 3600) * 1000, dtend=(midnight + 16 * 3600) * 1000, eventTimezone=tz)
+insert(f'{CAL}/events', calendar_id=personal, title='Dinner with Anna', dtstart=(midnight + 20 * 3600) * 1000, dtend=(midnight + 22 * 3600) * 1000, eventTimezone=tz)
+
+open_app()
+press('[aria-label=Settings]')
+press('.agenda-settings .btn')
+tap('^Allow$')
+open_app()
+web("document.querySelector('.agenda-settings').scrollIntoView()"); time.sleep(1)
+shot('18-calendar-settings')
+press('.modal-head .icon-btn')
+web("location.hash = '#today'"); time.sleep(2)
+rows = "[...document.querySelectorAll('.agenda-row')].map(e => e.textContent)"
+got = web(rows)
+assert got == ['Anna birthdayAll day', 'Team meeting15:00–16:00', 'Dinner with Anna20:00–22:00'], f'events: {got}'
+web("document.querySelector('.agenda').scrollIntoView({ block: 'center' })"); time.sleep(1)
+shot('18-calendar-today')
+press('[aria-label=Settings]')
+press('.agenda-pick', 'Work')
+press('.modal-head .icon-btn')
+assert len(web(rows)) == 2, f'the Work calendar still shows: {web(rows)}'
+assert 'Anna' not in json.dumps(state()), 'events were saved with the habits'
+
+# The habit arrives in the calendar app, or the app says there is none.
+web("location.hash = '#habits'"); time.sleep(1.5)
+press('.hrow .hname', 'Meditate')
+web("[...document.querySelectorAll('.form > .btn')].find(e => e.textContent.includes('calendar')).scrollIntoView({ block: 'center' })"); time.sleep(1)
+shot('18-calendar-button')
+adb('logcat', '-c')
+press('.form > .btn', ' Add to calendar')
+time.sleep(5)
+shot('18-calendar-app')
+print('Calendar app:', sh('dumpsys activity activities | grep -m2 -i resumed', check=False), sh("logcat -d | grep -m3 'vnd.android.cursor\\|action.INSERT'", check=False))
+
 # In Italian, and after a restart of the phone.
 open_app()
 at, _ = minute_from_now(2)
