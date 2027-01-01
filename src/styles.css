@@ -333,6 +333,9 @@ button.round-btn:active { transform: scale(0.92); }
 .presets .link:hover { color: var(--text); }
 .presets .link.on { color: var(--accent-text); }
 .hint { color: var(--accent-text); font-size: 14px; }
+.reminder { display: flex; flex-direction: column; gap: 12px; }
+.reminder p { margin: 0; }
+.reminder p .link { font-size: inherit; }
 .day-toggles { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
 .day-toggles button {
   height: 50px; border-radius: 99px; font-size: 13px; font-weight: 600; background: var(--panel-2); color: var(--dim);

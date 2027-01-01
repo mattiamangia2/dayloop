@@ -233,6 +233,164 @@ for density in (460, 520):
     shot(f'12-density-{density}')
     print(density, re.findall(r'appWidgetM\w+=\d+', sh('dumpsys appwidget', check=False))[-4:])
 sh('wm density reset')
+
+# ---- reminders ----
+
+
+def minute_from_now(n):
+    """(HH:MM of the phone, seconds to wait until then), at least n minutes ahead."""
+    h, m, sec = [int(v) for v in sh('date +%H:%M:%S').strip().split(':')]
+    t = h * 60 + m + n + 1
+    return f'{t // 60:02}:{t % 60:02}', (n + 1) * 60 - sec
+
+
+def fill(selector, text):
+    js = f"""(() => {{ const e = document.querySelector({json.dumps(selector)});
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(e, {json.dumps(text)});
+      e.dispatchEvent(new Event('input', {{ bubbles: true }})); return e.value }})()"""
+    got = web(js)
+    assert got == text, f'{selector}: {got}'
+    time.sleep(0.5)
+
+
+def open_app():
+    sh(f'am start -W -n {PKG}/.MainActivity')
+    time.sleep(4)
+
+
+def new_habit(name, at, kind='Yes/No'):
+    web("location.hash = '#habits'")
+    time.sleep(1.5)
+    fill('.form input.input', name)
+    press('.form .seg button', kind)
+    press('.form .presets button', 'Every day')
+    press('.reminder .btn', 'Add a reminder')
+    if at:
+        fill('.reminder input', at)
+        press('.form .btn.primary')
+        saved = [h for h in state()['habits'] if h['name'] == name]
+        assert saved and saved[0]['remind'] == at, f'the reminder was not saved: {saved}'
+
+
+def notifications():
+    out = sh('dumpsys notification --noredact')
+    return [b for b in out.split('NotificationRecord(')[1:] if b.split(' ', 1)[1].startswith(f'pkg={PKG}')]
+
+
+def wait_for(text, seconds):
+    end = time.time() + seconds
+    while time.time() < end:
+        if any(text in n for n in notifications()):
+            return
+        time.sleep(2)
+    shot('failed')
+    print(sh('dumpsys alarm | grep -A4 ' + PKG, check=False)[:3000])
+    raise SystemExit(f'No reminder for {text}')
+
+
+def gone(text):
+    time.sleep(2)
+    assert not any(text in n for n in notifications()), f'the reminder for {text} is still there'
+
+
+def logged(name):
+    h = next(h for h in state()['habits'] if h['name'] == name)
+    return today_log().get(h['id'], 0)
+
+
+# Start in the morning, so nothing below crosses midnight.
+hour = int(sh('date -u +%H').strip())
+ahead = (9 - hour + 12) % 24 - 12
+zone = lambda n: 'Etc/GMT' + (f'-{n}' if n > 0 else f'+{-n}' if n < 0 else '')
+sh(f'cmd alarm set-timezone {zone(ahead)}')
+sh(f'am force-stop {PKG}')
+open_app()
+assert int(sh('date +%H').strip()) == 9, sh('date')
+
+# The first reminder asks for the permissions.
+new_habit('Drink tea', None)
+tap('^Allow$')
+open_app()
+assert web("document.querySelector('.reminder p')?.textContent ?? ''").startswith('The phone can send it'), 'no hint about late reminders'
+shot('15-reminder-form')
+press('.reminder p .link', 'Allow exact times')
+time.sleep(3)
+shot('15-exact-permission')
+sh(f'cmd appops set {PKG} SCHEDULE_EXACT_ALARM allow')
+sh('input keyevent BACK')
+open_app()
+assert web("document.querySelector('.reminder input') && !document.querySelector('.reminder p')"), 'the hint stayed after the permission'
+at, wait = minute_from_now(2)
+fill('.reminder input', at)
+shot('15-reminder-form-ok')
+press('.form .btn.primary')
+
+# On time, with the phone asleep.
+sh('dumpsys battery unplug; input keyevent SLEEP'); time.sleep(2)
+print(sh('dumpsys deviceidle force-idle'))
+time.sleep(max(0, wait - 25))
+assert not notifications(), 'the reminder came too early'
+wait_for('Drink tea', 45)
+sh('dumpsys deviceidle unforce; dumpsys battery reset; input keyevent WAKEUP; wm dismiss-keyguard'); time.sleep(3)
+sh('cmd statusbar expand-notifications'); time.sleep(3)
+shot('16-reminder')
+tap('^(?i:done)$')
+assert logged('Drink tea') == 1, 'the Done button did not save'
+gone('Drink tea')
+sh('cmd statusbar collapse')
+
+# Two habits at the same time share one notification. What is done elsewhere leaves it.
+open_app()
+at, wait = minute_from_now(3)
+new_habit('Water plants', at)
+new_habit('Read pages', at, 'Count')
+sh('input keyevent HOME')
+wait_for('2 habits to do', wait + 30)
+sh('cmd statusbar expand-notifications'); time.sleep(3)
+shot('16-reminder-two')
+sh('cmd statusbar collapse')
+open_app()
+web("""(() => { const s = JSON.parse(DayloopNative.getState()); const id = s.habits.find(h => h.name === 'Water plants').id;
+  const day = new Date().toLocaleDateString('sv'); (s.logs[day] ??= {})[id] = 1; DayloopNative.saveState(JSON.stringify(s));
+  window.dispatchEvent(new Event('dayloop:native-change')) })()""")
+wait_for('0 of 8', 10)
+gone('Water plants')
+sh('input keyevent HOME')
+sh('cmd statusbar expand-notifications'); time.sleep(3)
+shot('16-reminder-count')
+tap('^\\+1')
+assert logged('Read pages') == 1, 'the +1 button did not save'
+wait_for('1 of 8', 10)
+sh('cmd statusbar collapse')
+
+# A new time zone moves the reminder: 90 minutes ahead here is already past two hours to the east.
+open_app()
+at, _ = minute_from_now(90)
+new_habit('Evening walk', at)
+sh('input keyevent HOME'); time.sleep(5)
+gone('Evening walk')
+sh(f'cmd alarm set-timezone {zone(ahead + 2)}')
+wait_for('Evening walk', 40)
+
+# In Italian, and after a restart of the phone.
+open_app()
+at, _ = minute_from_now(2)
+new_habit('Call home', at)
+press('[aria-label=Settings]')
+press('.seg button', 'Italiano')
+press('.modal-head .icon-btn')
+adb('reboot')
+time.sleep(20)
+adb('wait-for-device')
+for _ in range(90):
+    if sh('getprop sys.boot_completed', check=False).strip() == '1':
+        break
+    time.sleep(2)
+wait_for('Call home', 240)
+assert any('In programma oggi' in n and 'Fatto' in n for n in notifications()), 'the reminder is not in Italian'
+sh('input keyevent WAKEUP; wm dismiss-keyguard', check=False); time.sleep(5)
+sh('cmd statusbar expand-notifications'); time.sleep(3)
+shot('17-reminder-after-restart')
 crash = [l for l in adb('logcat', '-d', '-b', 'crash').splitlines() if PKG in l]
 assert not crash, '\n'.join(crash)
 print('All good:', after)

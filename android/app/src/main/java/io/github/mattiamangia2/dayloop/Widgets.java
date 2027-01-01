@@ -308,7 +308,7 @@ final class Widgets {
     private static void setHabit(Context c, RemoteViews v, Stats s, Stats.Habit h, boolean solid) {
         double val = s.value(s.today, h);
         boolean count = !h.kind.equals("check"), done = val >= h.target;
-        tile(v, h.name, count ? num(val) + "/" + num(h.target) : "", h.color, done || solid,
+        tile(v, h.name, count ? Stats.num(val) + "/" + Stats.num(h.target) : "", h.color, done || solid,
                 icon(c, h.icon),
                 count && !done ? R.drawable.ic_h_plus : R.drawable.ic_h_check);
         if (solid) hideButton(v);
@@ -345,13 +345,9 @@ final class Widgets {
         return id == 0 ? R.drawable.ic_h_sparkle : id;
     }
 
-    private static PendingIntent open(Context c, String view) {
+    static PendingIntent open(Context c, String view) {
         Intent i = new Intent(c, MainActivity.class).setAction("open." + view).putExtra(MainActivity.VIEW, view)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         return PendingIntent.getActivity(c, 4, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-    }
-
-    private static String num(double d) {
-        return d == Math.rint(d) ? String.valueOf((long) d) : String.valueOf(d);
     }
 }

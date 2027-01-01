@@ -41,14 +41,16 @@ final class Store {
         }
     }
 
-    /** One tap on a habit: yes/no habits switch, count habits go up one step and a tap when full takes it back. */
-    static synchronized void tap(Context c, String habitId, String day) {
+    /** One tap on a habit: yes/no habits switch, count habits go up one step and a tap when full takes it back.
+     *  onlyUp: never take anything back, for a reminder's button. */
+    static synchronized void tap(Context c, String habitId, String day, boolean onlyUp) {
         try {
             JSONObject root = new JSONObject(readRaw(c));
             Stats s = new Stats(root, LocalDate.parse(day));
             Stats.Habit h = s.find(habitId);
             if (h == null) return;
             double v = s.value(s.today, h);
+            if (onlyUp && v >= h.target) return;
             double next;
             if (h.kind.equals("check")) next = v >= h.target ? 0 : h.target;
             else next = v >= h.target ? Math.max(0, v - h.step()) : v + h.step();

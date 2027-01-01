@@ -3,6 +3,11 @@
     <!-- Only used to load the Inter font. Habits never leave the phone. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Habit reminders: show them, on time, also after a restart. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
     <application
         android:allowBackup="true"
         android:enableOnBackInvokedCallback="true"
@@ -23,11 +28,14 @@
 
         <!-- Taps on habits. Not exported: only our own widgets can call it. -->
         <receiver android:name=".TapReceiver" android:exported="false" />
-        <!-- Redraws at midnight and when the clock or time zone changes. -->
+        <!-- Reminders. Also redraws the widgets at midnight, and sets alarms again when the phone dropped or moved them. -->
         <receiver android:name=".DayReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.TIME_SET" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
 

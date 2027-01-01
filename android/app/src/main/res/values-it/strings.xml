@@ -33,6 +33,12 @@
     <string name="month_letters">GFMAMGLASOND</string>
     <string name="day_letters">LMMGVSD</string>
 
+    <string name="reminders">Promemoria delle abitudini</string>
+    <string name="to_do">%1$d abitudini da fare</string>
+    <string name="planned_today">In programma oggi</string>
+    <string name="amount_of">%1$s di %2$s %3$s</string>
+    <string name="mark_done">Fatto</string>
+
     <string name="no_files_app">Nessuna app trovata per salvare i file</string>
     <string name="picture_failed">Non riesco a salvare l\'immagine</string>
     <string name="backup_saved">Backup salvato</string>

@@ -6,6 +6,10 @@ interface NativeBridge {
   saveFile: (name: string, text: string) => void
   /** Ask the home screen to add a widget. False if it doesn't support that. */
   addWidget: (kind: WidgetKind) => boolean
+  /** Can reminders arrive? off: blocked, late: the phone may delay them. */
+  reminderStatus?: () => 'ok' | 'late' | 'off'
+  /** Ask for the permission that is missing. */
+  allowReminders?: () => void
   /** Is the phone in dark mode? */
   isNight?: () => boolean
   /** Language for the widgets, and light or dark system bars. */

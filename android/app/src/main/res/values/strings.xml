@@ -35,6 +35,12 @@
     <string name="month_letters">JFMAMJJASOND</string>
     <string name="day_letters">MTWTFSS</string>
 
+    <string name="reminders">Habit reminders</string>
+    <string name="to_do">%1$d habits to do</string>
+    <string name="planned_today">Planned for today</string>
+    <string name="amount_of">%1$s of %2$s %3$s</string>
+    <string name="mark_done">Done</string>
+
     <string name="no_files_app">No app found to save files</string>
     <string name="picture_failed">Could not save the picture</string>
     <string name="backup_saved">Backup saved</string>

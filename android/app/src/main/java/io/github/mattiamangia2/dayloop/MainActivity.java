@@ -8,12 +8,15 @@ import android.content.ClipData;
 import android.content.ComponentName;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.MediaStore;
+import android.provider.Settings;
 import android.util.Base64;
 import android.view.View;
 import android.view.WindowInsets;
@@ -39,7 +42,7 @@ public final class MainActivity extends Activity {
     static final String VIEW = "view";
     /** Reserved by Google for in-app pages; it never goes to the network. */
     private static final String HOST = "appassets.androidplatform.net";
-    private static final int PICK = 1, SAVE = 2;
+    private static final int PICK = 1, SAVE = 2, NOTIFY = 3;
 
     private static WeakReference<MainActivity> live = new WeakReference<>(null);
 
@@ -137,7 +140,21 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public String getState() { return Store.readRaw(MainActivity.this); }
 
         @JavascriptInterface public void saveState(String json) {
-            if (Store.writeRaw(MainActivity.this, json)) Widgets.updateAll(getApplicationContext());
+            if (Store.writeRaw(MainActivity.this, json)) {
+                Widgets.updateAll(getApplicationContext());
+                Reminders.sync(getApplicationContext());
+            }
+        }
+
+        @JavascriptInterface public String reminderStatus() { return Reminders.status(MainActivity.this); }
+
+        /** Asks for what reminders still need: first to show them, then to send them on time. */
+        @JavascriptInterface public void allowReminders() {
+            runOnUiThread(() -> {
+                String s = Reminders.status(MainActivity.this);
+                if (s.equals("off")) askToNotify();
+                else if (s.equals("late")) open(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.fromParts("package", getPackageName(), null)));
+            });
         }
 
         @JavascriptInterface public boolean isNight() { return night(getResources().getConfiguration()); }
@@ -147,7 +164,10 @@ public final class MainActivity extends Activity {
             boolean words = !lang.equals(Look.lang(MainActivity.this));
             if (!words && light == Look.light(MainActivity.this)) return;
             Look.save(MainActivity.this, lang, light);
-            if (words) Widgets.updateAll(getApplicationContext());
+            if (words) {
+                Widgets.updateAll(getApplicationContext());
+                Reminders.sync(getApplicationContext());
+            }
             runOnUiThread(() -> { if (web != null) paint(); });
         }
 
@@ -192,6 +212,31 @@ public final class MainActivity extends Activity {
             return m.isRequestPinAppWidgetSupported()
                     && m.requestPinAppWidget(new ComponentName(MainActivity.this, Widgets.byName(name)), null, null);
         }
+    }
+
+    private void askToNotify() {
+        String p = "android.permission.POST_NOTIFICATIONS";
+        SharedPreferences asked = getPreferences(MODE_PRIVATE);
+        // After a clear no, Android doesn't show the question again: only its settings page can change it.
+        boolean canAsk = Build.VERSION.SDK_INT >= 33 && checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED
+                && (!asked.getBoolean(p, false) || shouldShowRequestPermissionRationale(p));
+        if (canAsk) {
+            asked.edit().putBoolean(p, true).apply();
+            requestPermissions(new String[] {p}, NOTIFY);
+        } else {
+            open(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
+        }
+    }
+
+    private void open(Intent i) {
+        try { startActivity(i); } catch (ActivityNotFoundException e) { /* this phone has no such page */ }
+    }
+
+    /** Also runs after a permission question closes. */
+    @Override protected void onResume() {
+        super.onResume();
+        Reminders.sync(getApplicationContext());
+        web.evaluateJavascript("window.dispatchEvent(new Event('dayloop:resume'))", null);
     }
 
     @Override protected void onActivityResult(int req, int res, Intent data) {

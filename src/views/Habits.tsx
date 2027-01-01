@@ -6,6 +6,8 @@ import { addDays, monthYear, itDate, shortDate, weekdayLetters, weekdays } from 
 import { amountLabel, habitStreak, isDue, rangeStats, scheduleLabel, timeLabel, valueOf } from '../stats'
 import { HABIT_ICONS, Icon } from '../icons'
 import { tr } from '../prefs'
+import { native } from '../native'
+import { Reminder } from '../components/Reminder'
 
 /** Sunset habit colours. */
 export const COLORS = ['#ff8a5c', '#f2b54a', '#e86a8a', '#9b6bd6', '#8fbf8a', '#5aa9c9', '#e0c9a6', '#d65a3a']
@@ -95,7 +97,7 @@ export function Habits({ newSignal }: { newSignal: number }) {
 
   const edit = (h: Habit) => {
     setEditing(h.id)
-    setDraft({ name: h.name, icon: h.icon, color: h.color, kind: h.kind, target: h.target, unit: h.unit ?? '', time: h.time, days: [...h.days] })
+    setDraft({ name: h.name, icon: h.icon, color: h.color, kind: h.kind, target: h.target, unit: h.unit ?? '', time: h.time, remind: h.remind, days: [...h.days] })
     focusForm()
   }
 
@@ -207,7 +209,7 @@ export function Habits({ newSignal }: { newSignal: number }) {
                 <span>
                   <b>{h.name}</b>
                   <small className="dim">
-                    {amountLabel(h)} · {timeLabel(h.time).toLowerCase()} · {since(h.createdAt, today)}
+                    {amountLabel(h)} · {timeLabel(h.time).toLowerCase()}{native?.reminderStatus && h.remind && `, ${h.remind}`} · {since(h.createdAt, today)}
                   </small>
                 </span>
               </span>
@@ -372,6 +374,8 @@ export function Habits({ newSignal }: { newSignal: number }) {
               </button>
             ))}
           </div>
+
+          <Reminder time={draft.time} value={draft.remind} onChange={(t) => set('remind', t)} />
 
           <button className="btn primary block" onClick={submit} disabled={!!problem}>
             {problem ?? (editing ? tr('Save changes', 'Salva modifiche') : tr('Add habit', 'Aggiungi abitudine'))}
