@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { native, type WidgetKind } from '../native'
 import { Icon } from '../icons'
 
-const APK = 'https://github.com/mattiamangia2/habit_tracker/releases/latest/download/dayloop.apk'
+const APK = 'https://github.com/mattiamangia2/dayloop/releases/latest/download/dayloop.apk'
 
 const KINDS: { id: WidgetKind; name: string; text: string }[] = [
   { id: 'today', name: "Today's habits", text: 'Tap a habit to mark it done' },

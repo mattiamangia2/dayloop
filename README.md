@@ -4,8 +4,8 @@ Two personal apps that run entirely in the browser: no account, no server.
 
 | App | What it's for | Open it |
 | --- | --- | --- |
-| **Dayloop** | Habits, streaks and your year in one circle | https://mattiamangia2.github.io/habit_tracker/ |
-| **Week at a Glance** | One board for the whole week: to-dos, plans, dinners, sorted screenshots | https://mattiamangia2.github.io/habit_tracker/week/ |
+| **Dayloop** | Habits, streaks and your year in one circle | https://mattiamangia2.github.io/dayloop/ |
+| **Week at a Glance** | One board for the whole week: to-dos, plans, dinners, sorted screenshots | https://mattiamangia2.github.io/dayloop/week/ |
 
 Switch between them with the **My week** button in Dayloop's top bar and the **✓ Habits** button next to the gear in Week at a Glance.
 
