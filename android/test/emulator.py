@@ -312,6 +312,7 @@ new_habit('Drink tea', None)
 tap('^Allow$')
 open_app()
 assert web("document.querySelector('.reminder p')?.textContent ?? ''").startswith('The phone can send it'), 'no hint about late reminders'
+web("document.querySelector('.reminder').scrollIntoView({ block: 'center' })"); time.sleep(1)
 shot('15-reminder-form')
 press('.reminder p .link', 'Allow exact times')
 time.sleep(3)
@@ -322,6 +323,7 @@ open_app()
 assert web("document.querySelector('.reminder input') && !document.querySelector('.reminder p')"), 'the hint stayed after the permission'
 at, wait = minute_from_now(2)
 fill('.reminder input', at)
+web("document.querySelector('.reminder').scrollIntoView({ block: 'center' })"); time.sleep(1)
 shot('15-reminder-form-ok')
 press('.form .btn.primary')
 
