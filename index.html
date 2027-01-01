@@ -6,6 +6,14 @@
     <meta name="theme-color" content="#120f0e" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <script>
+      // Set the theme before the first paint. Same rules as src/prefs.ts.
+      try {
+        var theme = (JSON.parse(localStorage.getItem('dayloop:prefs')) || {}).theme
+        var dark = window.DayloopNative ? DayloopNative.isNight() : matchMedia('(prefers-color-scheme: dark)').matches
+        if (theme === 'light' || (theme === 'auto' && !dark)) document.documentElement.dataset.theme = 'light'
+      } catch (e) {}
+    </script>
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./icon-192.png" />
     <link rel="manifest" href="./manifest.webmanifest" />

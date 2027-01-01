@@ -3,6 +3,7 @@ import { useStore } from '../store'
 import { isDue, valueOf, dayStats } from '../stats'
 import { longDate } from '../dates'
 import { Icon } from '../icons'
+import { tr } from '../prefs'
 
 export function DayModal({ date, onClose }: { date: string; onClose: () => void }) {
   const { state, setValue, toggle } = useStore()
@@ -27,22 +28,22 @@ export function DayModal({ date, onClose }: { date: string; onClose: () => void 
         </span>
         <span className="grow">
           <b>{h.name}</b>
-          {muted && <small> · not scheduled</small>}
+          {muted && <small> · {tr('not scheduled', 'non prevista')}</small>}
         </span>
         {h.kind !== 'check' && (
           <span className="stepper sm">
-            <button onClick={() => setValue(date, h.id, Math.max(0, v - (h.kind === 'minutes' ? 5 : 1)))} aria-label="Less">
+            <button onClick={() => setValue(date, h.id, Math.max(0, v - (h.kind === 'minutes' ? 5 : 1)))} aria-label={tr('Less', 'Meno')}>
               <Icon name="minus" size={14} />
             </button>
             <span className="mono">
               {v}/{h.target}
             </span>
-            <button onClick={() => setValue(date, h.id, v + (h.kind === 'minutes' ? 5 : 1))} aria-label="More">
+            <button onClick={() => setValue(date, h.id, v + (h.kind === 'minutes' ? 5 : 1))} aria-label={tr('More', 'Più')}>
               <Icon name="plus" size={14} />
             </button>
           </span>
         )}
-        <button className={`check ${ok ? 'on' : ''}`} onClick={() => toggle(date, h)} aria-label={ok ? 'Mark not done' : 'Mark done'}>
+        <button className={`check ${ok ? 'on' : ''}`} onClick={() => toggle(date, h)} aria-label={ok ? tr('Mark not done', 'Segna come non fatta') : tr('Mark done', 'Segna come fatta')}>
           <Icon name="check" size={16} stroke={2.6} />
         </button>
       </div>
@@ -55,17 +56,17 @@ export function DayModal({ date, onClose }: { date: string; onClose: () => void 
         <div className="modal-head">
           <div>
             <div className="kicker">
-              {done} of {dueN} done
+              {tr(`${done} of ${dueN} done`, `${done} di ${dueN} fatte`)}
             </div>
             <h3>{longDate(date)}</h3>
           </div>
-          <button className="icon-btn" onClick={onClose} aria-label="Close">
+          <button className="icon-btn" onClick={onClose} aria-label={tr('Close', 'Chiudi')}>
             <Icon name="x" />
           </button>
         </div>
-        {habits.length === 0 && <p className="dim">No habits were being tracked on this day.</p>}
+        {habits.length === 0 && <p className="dim">{tr('No habits were being tracked on this day.', 'Quel giorno non seguivi ancora nessuna abitudine.')}</p>}
         {due.map((h) => row(h, false))}
-        {extra.length > 0 && due.length > 0 && <div className="kicker" style={{ margin: '14px 0 6px' }}>Also</div>}
+        {extra.length > 0 && due.length > 0 && <div className="kicker" style={{ margin: '14px 0 6px' }}>{tr('Also', 'Anche')}</div>}
         {extra.map((h) => row(h, true))}
       </div>
     </div>

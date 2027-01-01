@@ -5,17 +5,19 @@ import { Sorter } from './Sorter'
 import { Settings, resetWeek } from './Settings'
 import { Editable, Modal } from './ui'
 import { Icon } from '../../src/icons'
-import { DAY_SHORT, iso, mondayOf, weekDates, weekdayIndex } from './dates'
+import { iso, mondayOf, weekDates, weekdayIndex } from './dates'
 import { newCard } from './sample'
 import type { CardType } from './types'
+import { tr } from '../../src/prefs'
+import { weekdays } from '../../src/dates'
 
-const ADDABLE: { type: CardType; name: string; hint: string }[] = [
-  { type: 'list', name: 'Checklist', hint: 'The business, Needs a reply, School…' },
-  { type: 'plan', name: 'Day plan', hint: 'Dinners, content, workouts by day' },
-  { type: 'moves', name: 'Movement', hint: 'Seven circles and a few sessions' },
-  { type: 'focus', name: 'One thing', hint: 'The big coloured card' },
-  { type: 'tally', name: 'Tally', hint: '“20 held here, 0 in your head.”' },
-  { type: 'kept', name: 'Screenshots', hint: 'Add, sort, keep' },
+const ADDABLE: { type: CardType; name: [string, string]; hint: [string, string] }[] = [
+  { type: 'list', name: ['Checklist', 'Lista'], hint: ['The business, Needs a reply, School…', 'Lavoro, Da rispondere, Scuola…'] },
+  { type: 'plan', name: ['Day plan', 'Piano dei giorni'], hint: ['Dinners, content, workouts by day', 'Cene, contenuti, allenamenti per giorno'] },
+  { type: 'moves', name: ['Movement', 'Movimento'], hint: ['Seven circles and a few sessions', 'Sette cerchi e qualche sessione'] },
+  { type: 'focus', name: ['One thing', 'Una cosa'], hint: ['The big coloured card', 'La scheda grande e colorata'] },
+  { type: 'tally', name: ['Tally', 'Conteggio'], hint: ['“20 held here, 0 in your head.”', '“20 segnate qui, 0 in testa.”'] },
+  { type: 'kept', name: ['Screenshots', 'Screenshot'], hint: ['Add, sort, keep', 'Aggiungi, ordina, conserva'] },
 ]
 
 export default function App() {
@@ -47,27 +49,27 @@ export default function App() {
           </span>
           Dayloop
         </div>
-        <a className="app-switch" href="../" title="Switch to Dayloop habits">
-          <Icon name="check" size={17} stroke={2.4} /> Habits
+        <a className="app-switch" href="../" title={tr('Switch to Dayloop habits', 'Vai alle abitudini')}>
+          <Icon name="check" size={17} stroke={2.4} /> {tr('Habits', 'Abitudini')}
         </a>
-        <button className="gear" onClick={() => setSettings(true)} aria-label="Settings">
+        <button className="gear" onClick={() => setSettings(true)} aria-label={tr('Settings', 'Impostazioni')}>
           <Icon name="settings" size={20} />
         </button>
       </header>
-      <h1 className="title">Your week at a glance</h1>
-      <p className="subtitle">It's handled.</p>
+      <h1 className="title">{tr('Your week at a glance', "La settimana in un'occhiata")}</h1>
+      <p className="subtitle">{tr("It's handled.", 'Tutto sotto controllo.')}</p>
 
-      <nav className="strip" aria-label="This week" ref={strip}>
+      <nav className="strip" aria-label={tr('This week', 'Questa settimana')} ref={strip}>
         {dates.map((d, i) => (
           <div key={i} className={`chip ${i === today ? 'today' : i < today ? 'past' : ''} k${i}`}>
             <span className="chip-date">
-              {DAY_SHORT[i]} {d.getDate()}
+              {weekdays()[i]} {d.getDate()}
             </span>
             <Editable
               className="chip-label"
               value={state.days[i]}
               placeholder="+"
-              label={`Label for ${DAY_SHORT[i]}`}
+              label={`${tr('Label for', 'Etichetta per')} ${weekdays()[i]}`}
               onChange={(v) => update((s) => void (s.days[i] = v))}
             />
           </div>
@@ -76,17 +78,22 @@ export default function App() {
 
       {stale && (
         <div className="banner">
-          <span>It's a new week. Start fresh? Open to-dos carry over.</span>
+          <span>{tr("It's a new week. Start fresh? Open to-dos carry over.", 'È una nuova settimana. Ricominci da zero? Le cose da fare aperte restano.')}</span>
           <button className="pill dark" onClick={() => update((d) => resetWeek(d, true))}>
-            Start new week
+            {tr('Start new week', 'Inizia la settimana')}
           </button>
           <button className="link" onClick={() => update((d) => void (d.weekOf = thisWeek))}>
-            Keep as is
+            {tr('Keep as is', 'Lascia così')}
           </button>
         </div>
       )}
       {saveError && (
-        <div className="banner warn">Browser storage is full, so recent changes are not being saved. Remove some screenshots, then export a backup.</div>
+        <div className="banner warn">
+          {tr(
+            'Browser storage is full, so recent changes are not being saved. Remove some screenshots, then export a backup.',
+            'Lo spazio del browser è pieno, quindi le ultime modifiche non vengono salvate. Elimina qualche screenshot, poi esporta un backup.',
+          )}
+        </div>
       )}
 
       <main className="board">
@@ -103,18 +110,18 @@ export default function App() {
 
       <footer className="foot">
         <button className="pill" onClick={() => setAdding(true)}>
-          <Icon name="plus" size={18} stroke={2.4} /> Add a card
+          <Icon name="plus" size={18} stroke={2.4} /> {tr('Add a card', 'Aggiungi una scheda')}
         </button>
-        <span className="dim small">Click any text to edit it. ⋯ on a card changes its colour or moves it.</span>
+        <span className="dim small">{tr('Click any text to edit it. ⋯ on a card changes its colour or moves it.', 'Clicca un testo per modificarlo. ⋯ su una scheda ne cambia il colore o la sposta.')}</span>
       </footer>
 
       {sorting && <Sorter onClose={() => setSorting(false)} />}
       {settings && <Settings onClose={() => setSettings(false)} />}
       {adding && (
-        <Modal title="Add a card" onClose={() => setAdding(false)}>
+        <Modal title={tr('Add a card', 'Aggiungi una scheda')} onClose={() => setAdding(false)}>
           <div className="form">
             <label>
-              Column
+              {tr('Column', 'Colonna')}
               <div className="seg">
                 {[0, 1, 2, 3].map((i) => (
                   <button key={i} type="button" className={col === i ? 'on' : ''} onClick={() => setCol(i)}>
@@ -133,8 +140,8 @@ export default function App() {
                     setAdding(false)
                   }}
                 >
-                  <strong>{a.name}</strong>
-                  <span className="dim">{a.hint}</span>
+                  <strong>{tr(...a.name)}</strong>
+                  <span className="dim">{tr(...a.hint)}</span>
                 </button>
               ))}
             </div>

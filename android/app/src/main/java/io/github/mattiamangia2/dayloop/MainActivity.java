@@ -8,6 +8,7 @@ import android.content.ClipData;
 import android.content.ComponentName;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
@@ -16,6 +17,7 @@ import android.provider.MediaStore;
 import android.util.Base64;
 import android.view.View;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -42,6 +44,7 @@ public final class MainActivity extends Activity {
     private static WeakReference<MainActivity> live = new WeakReference<>(null);
 
     private WebView web;
+    private FrameLayout root;
     private ValueCallback<Uri[]> picking;
     private String saving;
 
@@ -53,7 +56,6 @@ public final class MainActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         web = new WebView(this);
-        web.setBackgroundColor(getColor(R.color.app_bg));
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setAllowFileAccess(false);
@@ -61,8 +63,7 @@ public final class MainActivity extends Activity {
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new Chrome());
 
-        FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(getColor(R.color.app_bg));
+        root = new FrameLayout(this);
         root.addView(web);
         root.setOnApplyWindowInsetsListener((View v, WindowInsets in) -> {
             Insets i = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
@@ -71,11 +72,33 @@ public final class MainActivity extends Activity {
         });
         getWindow().setDecorFitsSystemWindows(false);
         setContentView(root);
+        paint();
 
         if (Build.VERSION.SDK_INT >= 33)
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0, this::back);
         live = new WeakReference<>(this);
         web.loadUrl("https://" + HOST + "/index.html" + hash(getIntent()));
+    }
+
+    /** Ground and system bars in the theme picked in the app. The start screen takes it from the next start on. */
+    private void paint() {
+        boolean light = Look.light(this);
+        int ground = getColor(light ? R.color.app_bg_light : R.color.app_bg);
+        root.setBackgroundColor(ground);
+        web.setBackgroundColor(ground);
+        WindowInsetsController bars = getWindow().getInsetsController();
+        int dark = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+        if (bars != null) bars.setSystemBarsAppearance(light ? dark : 0, dark);
+        getSplashScreen().setSplashScreenTheme(light ? R.style.AppTheme_Light : R.style.AppTheme);
+    }
+
+    private static boolean night(Configuration k) {
+        return (k.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    @Override public void onConfigurationChanged(Configuration k) {
+        super.onConfigurationChanged(k);
+        web.evaluateJavascript("window.dispatchEvent(new Event('dayloop:night'))", null);
     }
 
     private static String hash(Intent i) {
@@ -117,6 +140,17 @@ public final class MainActivity extends Activity {
             if (Store.writeRaw(MainActivity.this, json)) Widgets.updateAll(getApplicationContext());
         }
 
+        @JavascriptInterface public boolean isNight() { return night(getResources().getConfiguration()); }
+
+        @JavascriptInterface public void setLook(String lang, boolean light) {
+            if (!lang.equals("it") && !lang.equals("en")) return;
+            boolean words = !lang.equals(Look.lang(MainActivity.this));
+            if (!words && light == Look.light(MainActivity.this)) return;
+            Look.save(MainActivity.this, lang, light);
+            if (words) Widgets.updateAll(getApplicationContext());
+            runOnUiThread(() -> { if (web != null) paint(); });
+        }
+
         @JavascriptInterface public void saveFile(String name, String text) {
             runOnUiThread(() -> {
                 saving = text;
@@ -124,7 +158,7 @@ public final class MainActivity extends Activity {
                     startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                             .setType("application/json").putExtra(Intent.EXTRA_TITLE, name), SAVE);
                 } catch (ActivityNotFoundException e) {
-                    toast("No app found to save files");
+                    toast(R.string.no_files_app);
                 }
             });
         }
@@ -143,7 +177,7 @@ public final class MainActivity extends Activity {
                 try (OutputStream out = getContentResolver().openOutputStream(uri)) { out.write(png); }
             } catch (IOException | RuntimeException e) {
                 if (uri != null) getContentResolver().delete(uri, null, null);
-                runOnUiThread(() -> toast("Could not save the picture"));
+                runOnUiThread(() -> toast(R.string.picture_failed));
                 return;
             }
             Intent send = new Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, uri)
@@ -168,16 +202,16 @@ public final class MainActivity extends Activity {
             if (res == RESULT_OK && data != null && data.getData() != null) {
                 try (OutputStream out = getContentResolver().openOutputStream(data.getData(), "wt")) {
                     out.write(saving.getBytes(StandardCharsets.UTF_8));
-                    toast("Backup saved");
+                    toast(R.string.backup_saved);
                 } catch (IOException | RuntimeException e) {
-                    toast("Could not save the file");
+                    toast(R.string.file_failed);
                 }
             }
             saving = null;
         }
     }
 
-    private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
+    private void toast(int text) { Toast.makeText(this, Look.words(this).getString(text), Toast.LENGTH_SHORT).show(); }
 
     private final class Chrome extends WebChromeClient {
         @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {

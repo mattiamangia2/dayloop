@@ -1,5 +1,6 @@
 import type { Card, Item, Row, Shot, State } from './types'
 import { iso, mondayOf } from './dates'
+import { translateBoard } from './translate'
 
 let n = 0
 export const uid = () => Date.now().toString(36) + (n++).toString(36) + Math.random().toString(36).slice(2, 6)
@@ -29,7 +30,15 @@ export function blankDays(): string[] {
   return ['', '', '', '', '', '', '']
 }
 
-export function newCard(type: Card['type'], col: number): Card {
+/** A new card, with its texts in the current language. */
+export const newCard = (type: Card['type'], col: number): Card => translateBoard({ ...blank(), cards: [card(type, col)] }).cards[0]
+
+function blank(): State {
+  return { version: 1, weekOf: iso(mondayOf()), days: blankDays(), cards: [], shots: [] }
+}
+
+// Everything below is written in English and translated at the end.
+function card(type: Card['type'], col: number): Card {
   const base = { id: uid(), col }
   switch (type) {
     case 'focus':
@@ -49,11 +58,8 @@ export function newCard(type: Card['type'], col: number): Card {
 
 export function emptyState(): State {
   return {
-    version: 1,
-    weekOf: iso(mondayOf()),
-    days: blankDays(),
+    ...blank(),
     cards: [newCard('focus', 0), newCard('tally', 0), newCard('list', 1), newCard('plan', 2), newCard('kept', 3)],
-    shots: [],
   }
 }
 
@@ -110,8 +116,9 @@ export function sampleState(): State {
     },
     { id: uid(), col: 3, type: 'kept', color: 'sky', title: 'Kept from my screenshots' },
   ]
-  return {
+  return translateBoard({
     version: 1,
+    sample: true,
     weekOf: iso(mondayOf()),
     days: ['CEO day', 'CEO day', 'Co-op', 'School + swim', 'Field trip', 'Family', 'Reset'],
     cards,
@@ -127,5 +134,5 @@ export function sampleState(): State {
       shot('😂', '#f3f0c8', 'lol', 'Meme', 'inbox'),
       shot('🛋️', '#e6dfd6', 'Reading nook', 'Living room idea', 'inbox'),
     ],
-  }
+  })
 }

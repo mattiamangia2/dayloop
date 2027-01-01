@@ -70,7 +70,7 @@ final class Art {
     }
 
     /** One line per day, January at the top, clockwise. Longer and brighter means more habits done. */
-    static Icon year(float[][] share, String pct, boolean night) {
+    static Icon year(Context c, float[][] share, String pct, boolean night) {
         int px = 720;
         float size = 340, mid = size / 2;
         Bitmap b = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888);
@@ -82,13 +82,14 @@ final class Art {
         p.setTextAlign(Paint.Align.CENTER);
         p.setTypeface(MEDIUM);
         int ground = night ? Palette.BG_DARK : Palette.BG_LIGHT, dim = night ? Palette.DIM_DARK : Palette.DIM_LIGHT;
+        String months = c.getString(R.string.month_letters);
         int days = 0, i = 0;
         for (float[] m : share) days += m.length;
         for (int m = 0; m < 12; m++) {
             double ma = Math.toRadians((i + share[m].length / 2f) * 360 / days - 90);
             p.setColor(dim);
             p.setTextSize(14);
-            cv.drawText("JFMAMJJASOND".substring(m, m + 1), mid + 160 * (float) Math.cos(ma), mid + 160 * (float) Math.sin(ma) + 5, p);
+            cv.drawText(months.substring(m, m + 1), mid + 160 * (float) Math.cos(ma), mid + 160 * (float) Math.sin(ma) + 5, p);
             for (float v : share[m]) {
                 double a = Math.toRadians(i++ * 360f / days - 90);
                 float len = 74 * (.08f + .92f * (float) Math.pow(Math.max(0, (v - .25f) / .75f), 1.25));
@@ -105,7 +106,7 @@ final class Art {
     }
 
     /** Monday to Sunday: letter, ring, date. Sizes in dp. */
-    static Icon week(float[] share, LocalDate monday, LocalDate today, int w, int h, boolean night) {
+    static Icon week(Context c, float[] share, LocalDate monday, LocalDate today, int w, int h, boolean night) {
         float k = 3;
         Bitmap b = Bitmap.createBitmap((int) (w * k), (int) (h * k), Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(b);
@@ -115,13 +116,14 @@ final class Art {
         p.setTypeface(MEDIUM);
         p.setTextSize(12);
         float cw = w / 7f, out = Math.min(cw - 8, h - 40) / 2, stroke = out * .42f, r = out - stroke / 2, y = h / 2f;
+        String letters = c.getString(R.string.day_letters);
         RectF box = new RectF();
         for (int i = 0; i < 7; i++) {
             float x = cw * (i + .5f);
             boolean now = monday.plusDays(i).equals(today);
             p.setStyle(Paint.Style.FILL);
             p.setColor(now ? (night ? Palette.CREAM : Palette.INK) : (night ? Palette.DIM_DARK : Palette.DIM_LIGHT));
-            cv.drawText("MTWTFSS".substring(i, i + 1), x, y - out - 7, p);
+            cv.drawText(letters.substring(i, i + 1), x, y - out - 7, p);
             cv.drawText(String.valueOf(monday.plusDays(i).getDayOfMonth()), x, y + out + 16, p);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(stroke);

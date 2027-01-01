@@ -6,6 +6,10 @@ interface NativeBridge {
   saveFile: (name: string, text: string) => void
   /** Ask the home screen to add a widget. False if it doesn't support that. */
   addWidget: (kind: WidgetKind) => boolean
+  /** Is the phone in dark mode? */
+  isNight?: () => boolean
+  /** Language for the widgets, and light or dark system bars. */
+  setLook?: (lang: string, light: boolean) => void
 }
 
 export type WidgetKind = 'today' | 'ring' | 'next' | 'streak' | 'year' | 'week'

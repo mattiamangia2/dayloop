@@ -57,4 +57,6 @@ export interface State {
   days: string[]
   cards: Card[]
   shots: Shot[]
+  /** The made-up week. Its texts follow the language. */
+  sample?: boolean
 }

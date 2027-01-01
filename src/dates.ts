@@ -1,6 +1,17 @@
-export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-export const WEEKDAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
+import { lang } from './prefs'
+
+const MONTHS = {
+  en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  it: ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'],
+}
+const WEEKDAYS = {
+  en: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+  it: ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'],
+}
+export const months = () => MONTHS[lang()]
+export const monthLetters = () => months().map((m) => m[0].toUpperCase())
+export const weekdays = () => WEEKDAYS[lang()]
+export const weekdayLetters = () => weekdays().map((d) => d[0])
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -55,15 +66,27 @@ export function daysInMonth(year: number, month: number): number {
 }
 
 export function longDate(k: string): string {
-  return fromKey(k).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+  const s = fromKey(k).toLocaleDateString(lang() === 'it' ? 'it-IT' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+  return s[0].toUpperCase() + s.slice(1)
 }
 
 export function shortDate(k: string): string {
   const d = fromKey(k)
-  return `${d.getDate()} ${MONTHS[d.getMonth()]}`
+  return `${d.getDate()} ${months()[d.getMonth()]}`
+}
+
+/** "Fri 1 Jan" */
+export function dayDate(k: string): string {
+  return `${weekdays()[weekdayIndex(k)]} ${shortDate(k)}`
+}
+
+/** Italian "dal 3 ott" or "dall'8 ott", and the same for "al". */
+export function itDate(word: 'dal' | 'al', k: string): string {
+  const day = fromKey(k).getDate()
+  return `${word}${day === 8 || day === 11 ? "l'" : ' '}${shortDate(k)}`
 }
 
 export function monthYear(k: string): string {
   const d = fromKey(k)
-  return `${MONTHS[d.getMonth()]} ${d.getFullYear()}`
+  return `${months()[d.getMonth()]} ${d.getFullYear()}`
 }

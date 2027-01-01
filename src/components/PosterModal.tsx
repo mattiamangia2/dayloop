@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from '../icons'
 import { SIZES, canDownload, canShareImage, downloadImage, drawPoster, posterThemes, shareImage, type PosterData, type PosterSize } from '../poster'
 import { useUI } from '../ui'
+import { tr } from '../prefs'
 
 export function PosterModal({ data, color, onClose }: { data: PosterData; color: string; onClose: () => void }) {
   const { toast } = useUI()
@@ -39,21 +40,22 @@ export function PosterModal({ data, color, onClose }: { data: PosterData; color:
     try {
       await shareImage(file!)
     } catch {
-      toast('Could not open sharing', canDownload() ? 'Save the picture instead' : undefined)
+      toast(tr('Could not open sharing', 'Condivisione non riuscita'), canDownload() ? tr('Save the picture instead', "Salva l'immagine") : undefined)
     }
   }
   const save = () => {
     downloadImage(file!)
-    toast('Poster saved', 'Look in your downloads')
+    toast(tr('Poster saved', 'Poster salvato'), tr('Look in your downloads', 'Lo trovi nei download'))
   }
+  const title = tr(`Your ${data.year} poster`, `Il tuo poster del ${data.year}`)
   const sharing = !!file && canShareImage(file)
 
   return (
     <div className="modal-back" onClick={onClose}>
-      <div className="modal poster" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={`Your ${data.year} poster`}>
+      <div className="modal poster" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={title}>
         <div className="modal-head">
-          <h3>Your {data.year} poster</h3>
-          <button className="icon-btn" onClick={onClose} aria-label="Close">
+          <h3>{title}</h3>
+          <button className="icon-btn" onClick={onClose} aria-label={tr('Close', 'Chiudi')}>
             <Icon name="x" />
           </button>
         </div>
@@ -63,7 +65,7 @@ export function PosterModal({ data, color, onClose }: { data: PosterData; color:
         <div className="seg">
           {(['story', 'post'] as const).map((s) => (
             <button key={s} className={size === s ? 'on' : ''} aria-pressed={size === s} onClick={() => setSize(s)}>
-              {s === 'story' ? 'Story' : 'Post'}
+              {s === 'story' ? tr('Story', 'Storia') : 'Post'}
             </button>
           ))}
         </div>
@@ -83,12 +85,12 @@ export function PosterModal({ data, color, onClose }: { data: PosterData; color:
         </div>
         {(sharing || !file) && (
           <button className="btn primary block" disabled={!file} onClick={share}>
-            Share
+            {tr('Share', 'Condividi')}
           </button>
         )}
         {canDownload() && (
           <button className={`btn block ${file && !sharing ? 'primary' : ''}`} disabled={!file} onClick={save}>
-            <Icon name="download" size={18} /> Save picture
+            <Icon name="download" size={18} /> {tr('Save picture', 'Salva immagine')}
           </button>
         )}
       </div>

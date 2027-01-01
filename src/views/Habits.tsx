@@ -2,35 +2,31 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { useUI } from '../ui'
 import type { Habit, HabitKind, TimeOfDay } from '../types'
-import { addDays, monthYear, shortDate, WEEKDAY_LETTERS, WEEKDAYS } from '../dates'
-import { amountLabel, habitStreak, isDue, rangeStats, scheduleLabel, valueOf } from '../stats'
+import { addDays, monthYear, itDate, shortDate, weekdayLetters, weekdays } from '../dates'
+import { amountLabel, habitStreak, isDue, rangeStats, scheduleLabel, timeLabel, valueOf } from '../stats'
 import { HABIT_ICONS, Icon } from '../icons'
+import { tr } from '../prefs'
 
 /** Sunset habit colours. */
 export const COLORS = ['#ff8a5c', '#f2b54a', '#e86a8a', '#9b6bd6', '#8fbf8a', '#5aa9c9', '#e0c9a6', '#d65a3a']
 
-const IDEAS: { name: string; icon: string; kind?: HabitKind; target?: number; unit?: string }[] = [
-  { name: 'Stretch', icon: 'stretch', kind: 'minutes', target: 10 },
-  { name: 'Walk 8,000 steps', icon: 'walk' },
-  { name: 'No phone in bed', icon: 'noPhone' },
-  { name: 'Strength training', icon: 'dumbbell' },
-  { name: 'Eat a vegetable', icon: 'leaf' },
-  { name: 'Practise guitar', icon: 'guitar', kind: 'minutes', target: 20 },
+const IDEAS: { name: [string, string]; icon: string; kind?: HabitKind; target?: number; unit?: string }[] = [
+  { name: ['Stretch', 'Stretching'], icon: 'stretch', kind: 'minutes', target: 10 },
+  { name: ['Walk 8,000 steps', 'Camminare 8.000 passi'], icon: 'walk' },
+  { name: ['No phone in bed', 'Niente telefono a letto'], icon: 'noPhone' },
+  { name: ['Strength training', 'Allenamento di forza'], icon: 'dumbbell' },
+  { name: ['Eat a vegetable', 'Mangiare verdura'], icon: 'leaf' },
+  { name: ['Practise guitar', 'Suonare la chitarra'], icon: 'guitar', kind: 'minutes', target: 20 },
 ]
 
-const TIMES: { id: TimeOfDay; label: string }[] = [
-  { id: 'morning', label: 'Morning' },
-  { id: 'afternoon', label: 'Afternoon' },
-  { id: 'evening', label: 'Evening' },
-  { id: 'any', label: 'Any time' },
-]
+const TIMES: TimeOfDay[] = ['morning', 'afternoon', 'evening', 'any']
 
 type Draft = Omit<Habit, 'id' | 'createdAt'>
 
-const PRESETS = [
-  { label: 'Every day', days: [true, true, true, true, true, true, true] },
-  { label: 'Weekdays', days: [true, true, true, true, true, false, false] },
-  { label: 'Weekends', days: [false, false, false, false, false, true, true] },
+const PRESETS: { label: [string, string]; days: boolean[] }[] = [
+  { label: ['Every day', 'Ogni giorno'], days: [true, true, true, true, true, true, true] },
+  { label: ['Weekdays', 'Feriali'], days: [true, true, true, true, true, false, false] },
+  { label: ['Weekends', 'Weekend'], days: [false, false, false, false, false, true, true] },
 ]
 const sameDays = (a: boolean[], b: boolean[]) => a.every((x, i) => x === b[i])
 
@@ -45,6 +41,12 @@ const blank = (): Draft => ({
   // Start with no days picked: tapping a day selects it.
   days: [false, false, false, false, false, false, false],
 })
+
+function since(day: string, today: string): string {
+  if (day === today) return tr('since today', 'da oggi')
+  if (day.slice(0, 4) === today.slice(0, 4)) return tr(`since ${shortDate(day)}`, itDate('dal', day))
+  return `${tr('since', 'da')} ${monthYear(day)}`
+}
 
 export function Habits({ newSignal }: { newSignal: number }) {
   const { state, addHabit, updateHabit, deleteHabit, moveHabit } = useStore()
@@ -89,7 +91,7 @@ export function Habits({ newSignal }: { newSignal: number }) {
 
   const step = draft.kind === 'minutes' ? 5 : 1
   const dayCount = draft.days.filter(Boolean).length
-  const problem = !draft.name.trim() ? 'Give it a name' : dayCount === 0 ? 'Pick at least one day' : null
+  const problem = !draft.name.trim() ? tr('Give it a name', 'Dalle un nome') : dayCount === 0 ? tr('Pick at least one day', 'Scegli almeno un giorno') : null
 
   const edit = (h: Habit) => {
     setEditing(h.id)
@@ -108,12 +110,12 @@ export function Habits({ newSignal }: { newSignal: number }) {
     if (editing) {
       const old = state.habits.find((h) => h.id === editing)!
       updateHabit({ ...old, ...clean })
-      toast('Habit saved')
+      toast(tr('Habit saved', 'Abitudine salvata'))
       setFlash(editing)
     } else {
       const id = `h-${Date.now().toString(36)}`
       addHabit({ ...clean, id, createdAt: today })
-      toast('Habit added', `${name} starts today`)
+      toast(tr('Habit added', 'Abitudine aggiunta'), tr(`${name} starts today`, `${name} inizia oggi`))
       setFlash(id)
     }
     setEditing(null)
@@ -124,11 +126,11 @@ export function Habits({ newSignal }: { newSignal: number }) {
   const remove = () => {
     if (!editing) return
     const h = state.habits.find((x) => x.id === editing)
-    if (h && confirm(`Delete “${h.name}” and all of its history?`)) {
+    if (h && confirm(tr(`Delete “${h.name}” and all of its history?`, `Eliminare “${h.name}” e tutto il suo storico?`))) {
       deleteHabit(h.id)
       setEditing(null)
       setDraft(blank())
-      toast('Habit deleted')
+      toast(tr('Habit deleted', 'Abitudine eliminata'))
     }
   }
 
@@ -138,9 +140,9 @@ export function Habits({ newSignal }: { newSignal: number }) {
         <div className="row-between head">
           <div>
             <div className="kicker">
-              {state.habits.length} habits · {dueToday} due today
+              {state.habits.length} {state.habits.length === 1 ? tr('habit', 'abitudine') : tr('habits', 'abitudini')} · {tr(`${dueToday} due today`, `${dueToday} oggi`)}
             </div>
-            <h1 className="title">Habits</h1>
+            <h1 className="title">{tr('Habits', 'Abitudini')}</h1>
           </div>
           <button
             className="btn ghost"
@@ -150,20 +152,20 @@ export function Habits({ newSignal }: { newSignal: number }) {
               focusForm()
             }}
           >
-            <Icon name="plus" size={15} /> New habit
+            <Icon name="plus" size={15} /> {tr('New habit', 'Nuova abitudine')}
           </button>
         </div>
 
         <div className="htable">
           <div className="hrow hhead kicker">
             <span />
-            <span>Habit</span>
-            <span className="hide-md">Days</span>
-            <span className="hide-sm">Last 30 days</span>
-            <span className="r">Rate</span>
-            <span className="r">Streak</span>
+            <span>{tr('Habit', 'Abitudine')}</span>
+            <span className="hide-md">{tr('Days', 'Giorni')}</span>
+            <span className="hide-sm">{tr('Last 30 days', 'Ultimi 30 giorni')}</span>
+            <span className="r">{tr('Rate', 'Media')}</span>
+            <span className="r">{tr('Streak', 'Serie')}</span>
           </div>
-          {state.habits.length === 0 && <p className="dim" style={{ padding: '24px 8px' }}>No habits yet. Add one with the form.</p>}
+          {state.habits.length === 0 && <p className="dim" style={{ padding: '24px 8px' }}>{tr('No habits yet. Add one with the form.', 'Ancora nessuna abitudine. Aggiungine una dal modulo.')}</p>}
           {rows.map(({ h, rate, streak }, idx) => (
             <div
               key={h.id}
@@ -194,7 +196,7 @@ export function Habits({ newSignal }: { newSignal: number }) {
                   setDragId(null)
                   setOverIdx(null)
                 }}
-                title="Drag to reorder"
+                title={tr('Drag to reorder', 'Trascina per riordinare')}
               >
                 <Icon name="drag" size={16} />
               </span>
@@ -205,13 +207,13 @@ export function Habits({ newSignal }: { newSignal: number }) {
                 <span>
                   <b>{h.name}</b>
                   <small className="dim">
-                    {amountLabel(h)} · {h.time === 'any' ? 'any time' : h.time} · since {h.createdAt === today ? 'today' : h.createdAt.slice(0, 4) === today.slice(0, 4) ? shortDate(h.createdAt) : monthYear(h.createdAt)}
+                    {amountLabel(h)} · {timeLabel(h.time).toLowerCase()} · {since(h.createdAt, today)}
                   </small>
                 </span>
               </span>
               <span className="days hide-md">
-                {WEEKDAY_LETTERS.map((l, i) => (
-                  <i key={i} className={h.days[i] ? 'on' : ''} title={WEEKDAYS[i]}>
+                {weekdayLetters().map((l, i) => (
+                  <i key={i} className={h.days[i] ? 'on' : ''} title={weekdays()[i]}>
                     {h.days[i] ? <Icon name="check" size={9} stroke={3.5} /> : l}
                   </i>
                 ))}
@@ -239,7 +241,7 @@ export function Habits({ newSignal }: { newSignal: number }) {
       <aside className="side" ref={formRef}>
         <div className="panel form">
           <div className="row-between">
-            <h2 className="h2">{editing ? 'Edit habit' : 'New habit'}</h2>
+            <h2 className="h2">{editing ? tr('Edit habit', 'Modifica abitudine') : tr('New habit', 'Nuova abitudine')}</h2>
             {editing && (
               <button
                 className="link"
@@ -248,7 +250,7 @@ export function Habits({ newSignal }: { newSignal: number }) {
                   setDraft(blank())
                 }}
               >
-                Cancel
+                {tr('Cancel', 'Annulla')}
               </button>
             )}
           </div>
@@ -259,9 +261,9 @@ export function Habits({ newSignal }: { newSignal: number }) {
                 <Icon name={draft.icon} size={26} />
               </span>
               <span className="grow">
-                <b>{draft.name || 'New habit'}</b>
+                <b>{draft.name || tr('New habit', 'Nuova abitudine')}</b>
                 <small>
-                  {draft.time === 'any' ? 'Any time' : draft.time[0].toUpperCase() + draft.time.slice(1)} · {dayCount ? scheduleLabel(draft.days) : 'no days yet'}
+                  {timeLabel(draft.time)} · {dayCount ? scheduleLabel(draft.days) : tr('no days yet', 'ancora nessun giorno')}
                 </small>
               </span>
               <span className="round-btn hcheck">
@@ -273,7 +275,7 @@ export function Habits({ newSignal }: { newSignal: number }) {
               <input
                 ref={nameRef}
                 className="input"
-                placeholder="Name it…"
+                placeholder={tr('Name it…', 'Dalle un nome…')}
                 value={draft.name}
                 maxLength={40}
                 onChange={(e) => set('name', e.target.value)}
@@ -282,21 +284,21 @@ export function Habits({ newSignal }: { newSignal: number }) {
               <div className="seg">
                 {(['check', 'count', 'minutes'] as HabitKind[]).map((k) => (
                   <button key={k} className={draft.kind === k ? 'on' : ''} onClick={() => setKind(k)}>
-                    {k === 'check' ? 'Yes/No' : k === 'count' ? 'Count' : 'Minutes'}
+                    {k === 'check' ? tr('Yes/No', 'Sì/No') : k === 'count' ? tr('Count', 'Quantità') : tr('Minutes', 'Minuti')}
                   </button>
                 ))}
               </div>
               {draft.kind !== 'check' && (
                 <div className="stepper">
-                  <button onClick={() => set('target', Math.max(step, draft.target - step))} aria-label="Less">
+                  <button onClick={() => set('target', Math.max(step, draft.target - step))} aria-label={tr('Less', 'Meno')}>
                     <Icon name="minus" size={14} />
                   </button>
                   <span className="num">{draft.target}</span>
-                  <button onClick={() => set('target', draft.target + step)} aria-label="More">
+                  <button onClick={() => set('target', draft.target + step)} aria-label={tr('More', 'Più')}>
                     <Icon name="plus" size={14} />
                   </button>
                   {draft.kind === 'count' ? (
-                    <input className="unit" placeholder="unit" value={draft.unit} maxLength={14} onChange={(e) => set('unit', e.target.value)} />
+                    <input className="unit" placeholder={tr('unit', 'unità')} value={draft.unit} maxLength={14} onChange={(e) => set('unit', e.target.value)} />
                   ) : (
                     <span className="dim small">min</span>
                   )}
@@ -304,8 +306,8 @@ export function Habits({ newSignal }: { newSignal: number }) {
               )}
               <div className="seg wrap">
                 {TIMES.map((t) => (
-                  <button key={t.id} className={draft.time === t.id ? 'on' : ''} onClick={() => set('time', t.id)}>
-                    {t.label}
+                  <button key={t} className={draft.time === t ? 'on' : ''} onClick={() => set('time', t)}>
+                    {timeLabel(t)}
                   </button>
                 ))}
               </div>
@@ -314,24 +316,24 @@ export function Habits({ newSignal }: { newSignal: number }) {
 
           {!editing && (
             <>
-              <div className="kicker">Ideas</div>
+              <div className="kicker">{tr('Ideas', 'Idee')}</div>
               <div className="ideas">
                 {IDEAS.map((i) => (
                   <button
-                    key={i.name}
+                    key={i.name[0]}
                     className="idea"
                     onClick={() =>
-                      setDraft((d) => ({ ...d, name: i.name, icon: i.icon, kind: i.kind ?? 'check', target: i.target ?? 1, unit: i.unit ?? '' }))
+                      setDraft((d) => ({ ...d, name: tr(...i.name), icon: i.icon, kind: i.kind ?? 'check', target: i.target ?? 1, unit: i.unit ?? '' }))
                     }
                   >
-                    <Icon name={i.icon} size={13} /> {i.name}
+                    <Icon name={i.icon} size={13} /> {tr(...i.name)}
                   </button>
                 ))}
               </div>
             </>
           )}
 
-          <div className="kicker">Icon</div>
+          <div className="kicker">{tr('Icon', 'Icona')}</div>
           <div className="icon-grid">
             {HABIT_ICONS.map((ic) => (
               <button key={ic} className={draft.icon === ic ? 'on' : ''} onClick={() => set('icon', ic)} aria-label={ic}>
@@ -340,25 +342,25 @@ export function Habits({ newSignal }: { newSignal: number }) {
             ))}
           </div>
 
-          <div className="kicker">Colour</div>
+          <div className="kicker">{tr('Colour', 'Colore')}</div>
           <div className="swatches">
             {COLORS.map((c) => (
-              <button key={c} className={draft.color === c ? 'on' : ''} style={{ background: c }} onClick={() => set('color', c)} aria-label={`Colour ${c}`} />
+              <button key={c} className={draft.color === c ? 'on' : ''} style={{ background: c }} onClick={() => set('color', c)} aria-label={`${tr('Colour', 'Colore')} ${c}`} />
             ))}
           </div>
 
           <div className="row-between">
-            <span className="kicker">Days {dayCount === 0 && <span className="hint">· tap to pick</span>}</span>
+            <span className="kicker">{tr('Days', 'Giorni')} {dayCount === 0 && <span className="hint">· {tr('tap to pick', 'tocca per scegliere')}</span>}</span>
             <span className="presets">
               {PRESETS.map((p) => (
-                <button key={p.label} className={`link ${sameDays(draft.days, p.days) ? 'on' : ''}`} onClick={() => set('days', [...p.days])}>
-                  {p.label}
+                <button key={p.label[0]} className={`link ${sameDays(draft.days, p.days) ? 'on' : ''}`} onClick={() => set('days', [...p.days])}>
+                  {tr(...p.label)}
                 </button>
               ))}
             </span>
           </div>
           <div className="day-toggles">
-            {WEEKDAYS.map((d, i) => (
+            {weekdays().map((d, i) => (
               <button
                 key={d}
                 className={draft.days[i] ? 'on' : ''}
@@ -372,11 +374,11 @@ export function Habits({ newSignal }: { newSignal: number }) {
           </div>
 
           <button className="btn primary block" onClick={submit} disabled={!!problem}>
-            {problem ?? (editing ? 'Save changes' : 'Add habit')}
+            {problem ?? (editing ? tr('Save changes', 'Salva modifiche') : tr('Add habit', 'Aggiungi abitudine'))}
           </button>
           {editing && (
             <button className="btn danger block" onClick={remove}>
-              <Icon name="trash" size={15} /> Delete habit
+              <Icon name="trash" size={15} /> {tr('Delete habit', 'Elimina abitudine')}
             </button>
           )}
         </div>
