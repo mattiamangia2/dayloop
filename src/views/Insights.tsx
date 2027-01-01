@@ -2,18 +2,21 @@ import { useMemo, useState } from 'react'
 import { useStore } from '../store'
 import { useUI } from '../ui'
 import type { AppState, Habit } from '../types'
-import { addDays, shortDate, startOfWeek, weekdayIndex, WEEKDAY_LETTERS } from '../dates'
+import { addDays, itDate, shortDate, startOfWeek, weekdayIndex, weekdayLetters } from '../dates'
 
 const FULL_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+const GIORNI = ['Il lunedì', 'Il martedì', 'Il mercoledì', 'Il giovedì', 'Il venerdì', 'Il sabato', 'La domenica']
+const MOMENTI = { morning: 'della mattina', afternoon: 'del pomeriggio', evening: 'della sera', any: 'senza orario' }
 import { dayStats, earliest, habitStreak, rangeStats } from '../stats'
 import { Icon } from '../icons'
 import { Ring } from '../components/Ring'
 import { HelpsPanel } from '../components/HelpsPanel'
+import { num, tr } from '../prefs'
 
 const RANGES = [
-  { id: '4w', label: '4 weeks', days: 28, name: '4 weeks' },
-  { id: '12w', label: '12 weeks', days: 84, name: '12 weeks' },
-  { id: 'y', label: 'Year', days: 364, name: 'year' },
+  { id: '4w', label: ['4 weeks', '4 settimane'], days: 28, name: '4 weeks', before: 'alle 4 settimane prima', last: 'nelle ultime 4 settimane' },
+  { id: '12w', label: ['12 weeks', '12 settimane'], days: 84, name: '12 weeks', before: 'alle 12 settimane prima', last: 'nelle ultime 12 settimane' },
+  { id: 'y', label: ['Year', 'Anno'], days: 364, name: 'year', before: "all'anno prima", last: "nell'ultimo anno" },
 ] as const
 
 type RangeId = (typeof RANGES)[number]['id']
@@ -98,28 +101,38 @@ export function Insights() {
   if (bestWd && worstWd && bestWd.i !== worstWd.i)
     notes.push({
       icon: 'calendar',
-      text: `${FULL_DAYS[bestWd.i]}s are the strongest day at ${Math.round(bestWd.r * 100)}%. ${FULL_DAYS[worstWd.i]}s are the weakest at ${Math.round(worstWd.r * 100)}%.`,
+      text: tr(
+        `${FULL_DAYS[bestWd.i]}s are the strongest day at ${Math.round(bestWd.r * 100)}%. ${FULL_DAYS[worstWd.i]}s are the weakest at ${Math.round(worstWd.r * 100)}%.`,
+        `${GIORNI[bestWd.i]} è il giorno migliore, con il ${Math.round(bestWd.r * 100)}%. ${GIORNI[worstWd.i]} è il più debole, con il ${Math.round(worstWd.r * 100)}%.`,
+      ),
     })
   const movers = d.perHabit.filter((p) => p.delta != null).sort((a, b) => Math.abs(b.delta!) - Math.abs(a.delta!))
   if (movers[0] && movers[0].delta !== 0) {
     const m = movers[0]
     notes.push({
       icon: m.delta! > 0 ? 'trend' : 'trendDown',
-      text: `${m.h.name} is ${m.delta! > 0 ? 'up' : 'down'} ${Math.abs(m.delta!)} points on the ${range.name} before.`,
+      text: tr(
+        `${m.h.name} is ${m.delta! > 0 ? 'up' : 'down'} ${Math.abs(m.delta!)} points on the ${range.name} before.`,
+        `${m.h.name}: ${Math.abs(m.delta!)} ${Math.abs(m.delta!) === 1 ? 'punto' : 'punti'} in ${m.delta! > 0 ? 'più' : 'meno'} rispetto ${range.before}.`,
+      ),
     })
   }
   const times = Object.entries(d.byTime).filter(([, v]) => v.due > 0)
   if (times.length > 1) {
     const [k, v] = times.reduce((a, b) => (b[1].done / b[1].due > a[1].done / a[1].due ? b : a))
+    const share = Math.round((v.done / v.due) * 100)
     const label = k === 'any' ? 'Any-time' : k[0].toUpperCase() + k.slice(1)
-    notes.push({ icon: 'sun', text: `${label} habits are the most reliable: ${Math.round((v.done / v.due) * 100)}% done.` })
+    notes.push({ icon: 'sun', text: tr(`${label} habits are the most reliable: ${share}% done.`, `Le abitudini ${MOMENTI[k as Habit['time']]} sono le più affidabili: ${share}% fatte.`) })
   }
   if (d.perHabit.length > 1) {
     const low = [...d.perHabit].filter((p) => p.rate != null).sort((a, b) => a.rate! - b.rate!)[0]
     if (low && low.rate! < 0.8)
-      notes.push({ icon: 'sparkle', text: `${low.h.name} slips the most (${Math.round(low.rate! * 100)}%). Try making it smaller, or moving it to a different time.` })
+      notes.push({ icon: 'sparkle', text: tr(
+          `${low.h.name} slips the most (${Math.round(low.rate! * 100)}%). Try making it smaller, or moving it to a different time.`,
+          `${low.h.name} è quella che salti di più (${Math.round(low.rate! * 100)}%). Prova a renderla più piccola o a spostarla in un altro momento.`,
+        ) })
   }
-  notes.push({ icon: 'star', text: `${d.perfect} perfect day${d.perfect === 1 ? '' : 's'} in the last ${range.name === 'year' ? 'year' : range.name}.` })
+  notes.push({ icon: 'star', text: tr(`${d.perfect} perfect day${d.perfect === 1 ? '' : 's'} in the last ${range.name}.`, `${d.perfect} ${d.perfect === 1 ? 'giorno perfetto' : 'giorni perfetti'} ${range.last}.`) })
 
   const firstW = d.weeks[0]
   const lastW = d.weeks[d.weeks.length - 1]
@@ -130,19 +143,19 @@ export function Insights() {
       <section className="row-between head insights-head">
         <div>
           <div className="kicker">
-            {shortDate(from)} to {shortDate(to)} · {focus ? habits[0]?.name : 'All habits'}
+            {tr(`${shortDate(from)} to ${shortDate(to)}`, `${itDate('dal', from)} ${itDate('al', to)}`)} · {focus ? habits[0]?.name : tr('All habits', 'Tutte le abitudini')}
             {focus && (
               <button className="link" style={{ marginLeft: 8 }} onClick={() => setFocus(null)}>
-                show all
+                {tr('show all', 'mostra tutte')}
               </button>
             )}
           </div>
-          <h1 className="title">Insights</h1>
+          <h1 className="title">{tr('Insights', 'Analisi')}</h1>
         </div>
         <div className="seg">
           {RANGES.map((r) => (
             <button key={r.id} className={rangeId === r.id ? 'on' : ''} onClick={() => setRangeId(r.id)}>
-              {r.label}
+              {tr(r.label[0], r.label[1])}
             </button>
           ))}
         </div>
@@ -150,7 +163,7 @@ export function Insights() {
 
       <div className="ins-grid">
         <section className="panel donut-card">
-          <div className="kicker">Done out of due</div>
+          <div className="kicker">{tr('Done out of due', 'Fatte su previste')}</div>
           <div className="donut-row">
             <div className="donut">
               <Ring value={d.cur.rate ?? 0} size={120} stroke={11} color={color} />
@@ -162,36 +175,36 @@ export function Insights() {
             <div>
               {delta == null ? (
                 <>
-                  <b className="small">No earlier period</b>
-                  <p className="dim xsmall">Nothing was tracked before this range.</p>
+                  <b className="small">{tr('No earlier period', 'Nessun periodo precedente')}</b>
+                  <p className="dim xsmall">{tr('Nothing was tracked before this range.', 'Prima di queste date non seguivi nulla.')}</p>
                 </>
               ) : (
                 <>
                   <b className={`small ${delta >= 0 ? 'up' : 'down'}`}>
                     <Icon name={delta >= 0 ? 'trend' : 'trendDown'} size={14} /> {delta >= 0 ? '+' : ''}
-                    {delta} pts
+                    {delta} {tr('pts', 'punti')}
                   </b>
-                  <p className="dim xsmall">against the {range.name} before</p>
+                  <p className="dim xsmall">{tr(`against the ${range.name} before`, `rispetto ${range.before}`)}</p>
                 </>
               )}
             </div>
           </div>
           <div className="small">
-            <b className="num">{d.cur.done.toLocaleString()}</b> <span className="dim">done out of</span> <b className="num">{d.cur.due.toLocaleString()}</b>{' '}
-            <span className="dim">due</span>
+            <b className="num">{num(d.cur.done)}</b> <span className="dim">{tr('done out of', 'fatte su')}</span> <b className="num">{num(d.cur.due)}</b>{' '}
+            <span className="dim">{tr('due', 'previste')}</span>
           </div>
         </section>
 
         <section className="panel">
           <div className="row-between">
-            <span className="kicker">Week by week</span>
-            <span className="kicker">Share done</span>
+            <span className="kicker">{tr('Week by week', 'Settimana per settimana')}</span>
+            <span className="kicker">{tr('Share done', '% fatte')}</span>
           </div>
           <div className="wbars" style={{ ['--c' as string]: color }}>
             {d.weeks.map((w, i) => (
               <i
                 key={w.from}
-                title={`Week of ${shortDate(w.from)}: ${w.rate == null ? 'nothing due' : Math.round(w.rate * 100) + '%'}`}
+                title={`${tr('Week of', 'Settimana del')} ${shortDate(w.from)}: ${w.rate == null ? tr('nothing due', 'niente in programma') : Math.round(w.rate * 100) + '%'}`}
                 style={{ height: `${Math.max(2, (w.rate ?? 0) * 100)}%`, opacity: i === d.weeks.length - 1 ? 1 : 0.55 + (w.rate ?? 0) * 0.35 }}
               />
             ))}
@@ -204,7 +217,7 @@ export function Insights() {
         </section>
 
         <section className="panel">
-          <span className="kicker">By weekday</span>
+          <span className="kicker">{tr('By weekday', 'Per giorno')}</span>
           <div className="wdbars" style={{ ['--c' as string]: color }}>
             {d.wd.map((r, i) => (
               <div key={i} className={`wdbar ${bestWd?.i === i ? 'best' : ''}`}>
@@ -212,7 +225,7 @@ export function Insights() {
                 <div className="wdtrack">
                   <i style={{ height: `${(r ?? 0) * 100}%` }} />
                 </div>
-                <span className="kicker">{WEEKDAY_LETTERS[i]}</span>
+                <span className="kicker">{weekdayLetters()[i]}</span>
               </div>
             ))}
           </div>
@@ -224,11 +237,11 @@ export function Insights() {
       <div className="ins-grid2">
         <section className="panel">
           <div className="row-between">
-            <span className="kicker">Habit by habit</span>
-            <span className="kicker hide-sm">Click one to look at it alone</span>
+            <span className="kicker">{tr('Habit by habit', 'Abitudine per abitudine')}</span>
+            <span className="kicker hide-sm">{tr('Click one to look at it alone', 'Cliccane una per vederla da sola')}</span>
           </div>
           <div className="hbh">
-            {d.perHabit.length === 0 && <p className="dim">Add a habit to see how it is going.</p>}
+            {d.perHabit.length === 0 && <p className="dim">{tr('Add a habit to see how it is going.', "Aggiungi un'abitudine per vedere come va.")}</p>}
             {d.perHabit.map(({ h, rate, delta, streak }) => (
               <button
                 key={h.id}
@@ -259,7 +272,7 @@ export function Insights() {
         </section>
 
         <section className="panel">
-          <span className="kicker">What the numbers say</span>
+          <span className="kicker">{tr('What the numbers say', 'Cosa dicono i numeri')}</span>
           <ul className="notes">
             {notes.map((n, i) => (
               <li key={i}>

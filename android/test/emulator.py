@@ -180,6 +180,39 @@ press('[aria-label=Settings]')
 shot('13-week-settings')
 web("location.href = '../index.html'"); time.sleep(4)
 
+# Italian and the light theme. The widgets change language right away and keep the phone's own light or dark mode.
+sh(f'am start -W -n {PKG}/.MainActivity'); time.sleep(3)
+press('[aria-label=Settings]')
+press('.seg button', 'Italiano')
+press('.seg button', 'Chiaro')
+assert web("document.documentElement.dataset.theme") == 'light'
+shot('14-settings-it-light')
+press('.modal-head .icon-btn')
+shot('14-app-it-light')
+sh('input keyevent HOME'); time.sleep(3)
+for page in range(4):
+    if any(t == 'Oggi' for t, _, _ in nodes()):
+        break
+    sh('input swipe 900 1200 150 1200 150'); time.sleep(1.5)
+find('^Oggi$')
+find('^\\d+ di \\d+ fatte$')
+find('^Pagina 1/')
+for page in range(3):
+    shot(f'14-widgets-it-{page}')
+    sh('input swipe 150 1200 900 1200 150'); time.sleep(2)
+# Auto follows the phone, also while the app is open.
+sh(f'am start -W -n {PKG}/.MainActivity'); time.sleep(3)
+press('[aria-label=Impostazioni]')
+press('.seg button', 'Auto')
+for night, theme in (('yes', None), ('no', 'light')):
+    sh(f'cmd uimode night {night}'); time.sleep(3)
+    got = web("document.documentElement.dataset.theme ?? null")
+    assert got == theme, f'auto theme with night {night}: {got}'
+    shot(f'14-auto-night-{night}')
+press('.seg button', 'English')
+press('.seg button', 'Dark')
+press('.modal-head .icon-btn')
+
 # Smaller screens give lower widgets, with less room for the tiles.
 for density in (460, 520):
     sh(f'wm density {density}'); time.sleep(6)

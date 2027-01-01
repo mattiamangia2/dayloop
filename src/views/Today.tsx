@@ -2,11 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { useUI } from '../ui'
 import type { Habit } from '../types'
-import { addDays, longDate, shortDate, startOfWeek, WEEKDAY_LETTERS, WEEKDAYS, fromKey } from '../dates'
-import { dayStats, groupLongest, groupStreak, habitStreak, isDue, milestones, scheduleLabel, totals, valueOf } from '../stats'
+import { addDays, itDate, longDate, shortDate, startOfWeek, weekdayLetters, weekdays, fromKey } from '../dates'
+import { dayStats, groupLongest, groupStreak, habitStreak, isDue, milestones, scheduleLabel, timeLabel, totals, valueOf } from '../stats'
 import { Icon } from '../icons'
 import { Loop } from '../components/Loop'
 import { Ring } from '../components/Ring'
+import { num, tr } from '../prefs'
 
 const TIME_ORDER = { morning: 0, afternoon: 1, any: 2, evening: 3 }
 
@@ -36,8 +37,8 @@ export function Today() {
     setValue(date, h.id, v)
     const nowDone = v >= h.target
     if (!wasDone && nowDone) {
-      if (ds.done + 1 === ds.due) toast('Perfect day', 'Every habit done. +25 points')
-      else toast(`${h.name} done`, '+10 points')
+      if (ds.done + 1 === ds.due) toast(tr('Perfect day', 'Giorno perfetto'), tr('Every habit done. +25 points', 'Tutte le abitudini fatte. +25 punti'))
+      else toast(tr(`${h.name} done`, `${h.name}: fatto`), tr('+10 points', '+10 punti'))
     }
   }
 
@@ -80,7 +81,7 @@ export function Today() {
   const next = milestones(t, Math.max(perfectBest, bestHabitStreak)).find((m) => m.value < m.goal)
 
   const remaining = ds.due - ds.done
-  const loopText = ds.due === 0 ? 'Nothing scheduled' : remaining === 0 ? 'Loop closed' : `${remaining} left to close the loop`
+  const loopText = ds.due === 0 ? tr('Nothing scheduled', 'Niente in programma') : remaining === 0 ? tr('Loop closed', 'Cerchio chiuso') : tr(`${remaining} left to close the loop`, `${remaining} per chiudere il cerchio`)
   const [weekday, dayMonth] = longDate(date).split(/,? (.*)/)
 
   const pill = (h: Habit, i: number, big: boolean) => (
@@ -104,7 +105,7 @@ export function Today() {
           <p className="dim">{dayMonth}</p>
         </div>
         <div className="week-strip">
-          <button className="icon-btn round sm" onClick={() => setDate(addDays(date, -7))} aria-label="Previous week">
+          <button className="icon-btn round sm" onClick={() => setDate(addDays(date, -7))} aria-label={tr('Previous week', 'Settimana precedente')}>
             <Icon name="chevronLeft" size={16} />
           </button>
           {Array.from({ length: 7 }, (_, i) => {
@@ -120,7 +121,7 @@ export function Today() {
                 aria-label={longDate(d)}
                 aria-pressed={d === date}
               >
-                <span className="wl">{WEEKDAY_LETTERS[i]}</span>
+                <span className="wl">{weekdayLetters()[i]}</span>
                 <Ring value={!future && s.due ? s.done / s.due : 0} size={28} stroke={6} track="var(--track)" />
                 <span className="wn">{fromKey(d).getDate()}</span>
               </button>
@@ -130,7 +131,7 @@ export function Today() {
             className="icon-btn round sm"
             onClick={() => setDate(addDays(date, 7) > today ? today : addDays(date, 7))}
             disabled={week >= startOfWeek(today)}
-            aria-label="Next week"
+            aria-label={tr('Next week', 'Settimana successiva')}
           >
             <Icon name="chevronRight" size={16} />
           </button>
@@ -139,7 +140,7 @@ export function Today() {
         <div className={`loop-wrap ${ds.due > 0 && remaining === 0 ? 'closed' : ''}`}>
           <Loop
             items={due.map((h) => ({ id: h.id, icon: h.icon, color: h.color, value: valueOf(state, date, h.id) / h.target }))}
-            label={`${ds.done} of ${ds.due} habits done`}
+            label={tr(`${ds.done} of ${ds.due} habits done`, `${ds.done} di ${ds.due} abitudini fatte`)}
             onTap={(id) => toggle(due.find((h) => h.id === id)!)}
           />
           <div className="loop-mid">
@@ -155,10 +156,10 @@ export function Today() {
       <section className="today-list">
         {state.habits.length === 0 ? (
           <div className="empty">
-            <h2>Start your first habit</h2>
-            <p className="dim">Pick something small you can do every day. You can add more later.</p>
+            <h2>{tr('Start your first habit', 'Inizia la tua prima abitudine')}</h2>
+            <p className="dim">{tr('Pick something small you can do every day. You can add more later.', 'Scegli qualcosa di piccolo da fare ogni giorno. Potrai aggiungerne altre dopo.')}</p>
             <button className="btn primary" onClick={newHabit}>
-              <Icon name="plus" size={16} /> New habit
+              <Icon name="plus" size={16} /> {tr('New habit', 'Nuova abitudine')}
             </button>
           </div>
         ) : (
@@ -167,28 +168,28 @@ export function Today() {
               {todo.map((h, i) => pill(h, i, isToday && i === 0))}
               {doneList.length > 0 && (
                 <button className="btn ghost show-done" onClick={() => setShowDone(!showDone)} aria-expanded={showDone}>
-                  {showDone ? 'Hide' : 'Show'} {doneList.length} done
+                  {showDone ? tr('Hide', 'Nascondi') : tr('Show', 'Mostra')} {doneList.length} {doneList.length === 1 ? tr('done', 'fatta') : tr('done', 'fatte')}
                 </button>
               )}
               {showDone && doneList.map((h, i) => pill(h, todo.length + i, false))}
             </div>
             <button className="btn add-habit" onClick={newHabit}>
-              <Icon name="plus" size={18} /> New habit
+              <Icon name="plus" size={18} /> {tr('New habit', 'Nuova abitudine')}
             </button>
           </>
         )}
 
         {notDue.length > 0 && (
           <div className="offday">
-            <div className="kicker">Not scheduled {isToday ? 'today' : 'this day'}</div>
+            <div className="kicker">{isToday ? tr('Not scheduled today', 'Non previste oggi') : tr('Not scheduled this day', 'Non previste questo giorno')}</div>
             <div className="offday-list">
               {notDue.map((h) => (
-                <span key={h.id} className="offday-item" title={h.createdAt > date ? 'Not started yet' : undefined}>
+                <span key={h.id} className="offday-item" title={h.createdAt > date ? tr('Not started yet', 'Non ancora iniziata') : undefined}>
                   <span className="tile" style={{ color: h.color }}>
                     <Icon name={h.icon} size={14} />
                   </span>
                   {h.name}
-                  <small>{h.createdAt > date ? `starts ${shortDate(h.createdAt)}` : daysList(h.days)}</small>
+                  <small>{h.createdAt > date ? tr(`starts ${shortDate(h.createdAt)}`, itDate('dal', h.createdAt)) : daysList(h.days)}</small>
                 </span>
               ))}
             </div>
@@ -202,9 +203,9 @@ export function Today() {
             </span>
             <div>
               <b>
-                {perfectNow} perfect day{perfectNow === 1 ? '' : 's'} in a row
+                {perfectNow} {perfectNow === 1 ? tr('perfect day in a row', 'giorno perfetto di fila') : tr('perfect days in a row', 'giorni perfetti di fila')}
               </b>
-              <div className="kicker">{perfectNow > 0 && perfectNow >= perfectBest ? 'Your longest run yet' : `Longest run: ${perfectBest}`}</div>
+              <div className="kicker">{perfectNow > 0 && perfectNow >= perfectBest ? tr('Your longest run yet', 'La tua serie più lunga') : `${tr('Longest run', 'Serie più lunga')}: ${perfectBest}`}</div>
             </div>
           </div>
 
@@ -214,10 +215,10 @@ export function Today() {
             </span>
             <div className="grow">
               <div className="row-between">
-                <b>Level {t.level}</b>
-                <span className="kicker">{t.points.toLocaleString()} points</span>
+                <b>{tr('Level', 'Livello')} {t.level}</b>
+                <span className="kicker">{num(t.points)} {tr('points', 'punti')}</span>
               </div>
-              <div className="bar thin" title={`${t.toNext.toLocaleString()} points to level ${t.level + 1}`}>
+              <div className="bar thin" title={`${num(t.toNext)} ${tr('points to level', 'punti al livello')} ${t.level + 1}`}>
                 <i style={{ width: `${t.levelProgress * 100}%`, background: 'var(--good)' }} />
               </div>
             </div>
@@ -231,7 +232,7 @@ export function Today() {
               <div className="grow">
                 <div className="row-between">
                   <b>{next.label}</b>
-                  <span className="kicker">{next.goal - next.value} to go</span>
+                  <span className="kicker">{tr(`${num(next.goal - next.value)} to go`, `ne mancano ${num(next.goal - next.value)}`)}</span>
                 </div>
                 <div className="bar thin">
                   <i style={{ width: `${(next.value / next.goal) * 100}%`, background: 'var(--amber)' }} />
@@ -244,8 +245,6 @@ export function Today() {
     </div>
   )
 }
-
-const TIME_LABEL = { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', any: 'Any time' }
 
 function HabitPill({ habit: h, date, big, focused, onFocus, onToggle, onSet }: {
   habit: Habit
@@ -263,7 +262,7 @@ function HabitPill({ habit: h, date, big, focused, onFocus, onToggle, onSet }: {
   const done = v >= h.target
   const streak = habitStreak(state, h, date > today ? today : date)
   const step = h.kind === 'minutes' ? 5 : 1
-  const amount = h.kind === 'check' ? null : `${v} of ${h.target} ${h.kind === 'minutes' ? 'min' : h.unit || ''}`.trim()
+  const amount = h.kind === 'check' ? null : `${v} ${tr('of', 'di')} ${h.target} ${h.kind === 'minutes' ? 'min' : h.unit || ''}`.trim()
 
   return (
     <div
@@ -272,7 +271,7 @@ function HabitPill({ habit: h, date, big, focused, onFocus, onToggle, onSet }: {
       tabIndex={focused ? 0 : -1}
       onFocus={onFocus}
       role="group"
-      aria-label={`${h.name}, ${done ? 'done' : 'not done'}`}
+      aria-label={`${h.name}, ${done ? tr('done', 'fatta') : tr('not done', 'non fatta')}`}
     >
       <span className="hpill-icon">
         <Icon name={h.icon} size={big ? 26 : 22} />
@@ -280,10 +279,10 @@ function HabitPill({ habit: h, date, big, focused, onFocus, onToggle, onSet }: {
       <span className="grow">
         <b>{h.name}</b>
         <small>
-          {big && 'Next up · '}
-          {amount ?? TIME_LABEL[h.time]}
+          {big && tr('Next up · ', 'Prossima · ')}
+          {amount ?? timeLabel(h.time)}
           {streak > 0 && (
-            <span className="hpill-streak" title={`${streak} in a row`}>
+            <span className="hpill-streak" title={`${streak} ${tr('in a row', 'di fila')}`}>
               <Icon name="flame" size={13} stroke={2.2} /> {streak}
             </span>
           )}
@@ -291,17 +290,17 @@ function HabitPill({ habit: h, date, big, focused, onFocus, onToggle, onSet }: {
       </span>
       {h.kind !== 'check' && (
         <>
-          <button className="round-btn less" onClick={() => onSet(Math.max(0, v - step))} aria-label={`Less ${h.name}`} disabled={v === 0}>
+          <button className="round-btn less" onClick={() => onSet(Math.max(0, v - step))} aria-label={`${tr('Less', 'Meno')} ${h.name}`} disabled={v === 0}>
             <Icon name="minus" size={18} stroke={2.6} />
           </button>
           {!done && (
-            <button className="round-btn" onClick={() => onSet(v + step)} aria-label={`More ${h.name}`}>
+            <button className="round-btn" onClick={() => onSet(v + step)} aria-label={`${tr('More', 'Più')} ${h.name}`}>
               <Icon name="plus" size={20} stroke={2.6} />
             </button>
           )}
         </>
       )}
-      <button className="round-btn hcheck" onClick={onToggle} aria-label={done ? `Mark ${h.name} not done` : `Mark ${h.name} done`}>
+      <button className="round-btn hcheck" onClick={onToggle} aria-label={done ? tr(`Mark ${h.name} not done`, `Segna ${h.name} come non fatta`) : tr(`Mark ${h.name} done`, `Segna ${h.name} come fatta`)}>
         <Icon name="check" size={big ? 26 : 21} stroke={2.8} />
       </button>
     </div>
@@ -310,7 +309,7 @@ function HabitPill({ habit: h, date, big, focused, onFocus, onToggle, onSet }: {
 
 /** "Sat, Sun" or "every day" / "weekdays" for common schedules. */
 function daysList(days: boolean[]): string {
-  const label = scheduleLabel(days)
-  if (label === 'every day' || label === 'weekdays' || label === 'weekends') return label
-  return WEEKDAYS.filter((_, i) => days[i]).join(', ')
+  const n = days.filter(Boolean).length
+  if (n === 7 || (n === 5 && !days[5] && !days[6]) || (n === 2 && days[5] && days[6])) return scheduleLabel(days)
+  return weekdays().filter((_, i) => days[i]).join(', ')
 }

@@ -1,5 +1,6 @@
 import type { AppState, Habit } from './types'
 import { addDays, todayKey, weekdayIndex, daysBetween } from './dates'
+import { tr } from './prefs'
 
 const EVERY = [true, true, true, true, true, true, true]
 const WEEKDAYS = [true, true, true, true, true, false, false]
@@ -15,6 +16,30 @@ function rng(seed: number) {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
+}
+
+/** Texts of the sample in both languages. */
+const TEXTS = [
+  ['Up by 6:30', 'Sveglia alle 6:30'],
+  ['Meditate', 'Meditare'],
+  ['Long run', 'Corsa lunga'],
+  ['Move 30 minutes', 'Muoversi 30 minuti'],
+  ['Drink water', 'Bere acqua'],
+  ['Spanish lesson', 'Lezione di spagnolo'],
+  ['Read 20 pages', 'Leggere 20 pagine'],
+  ['Journal', 'Diario'],
+  ['glasses', 'bicchieri'],
+]
+
+/** The sample in the current language. Names the person changed stay as they are. */
+export function translateSample(s: AppState): AppState {
+  if (!s.isSample) return s
+  const word = (x: string) => {
+    const pair = TEXTS.find((p) => p.includes(x))
+    return pair ? tr(pair[0], pair[1]) : x
+  }
+  const same = s.habits.every((h) => word(h.name) === h.name && (!h.unit || word(h.unit) === h.unit))
+  return same ? s : { ...s, habits: s.habits.map((h) => ({ ...h, name: word(h.name), ...(h.unit && { unit: word(h.unit) }) })) }
 }
 
 /** A made-up person's habits, with about a year of history ending today. */
@@ -70,13 +95,13 @@ export function sampleState(): AppState {
     for (const h of habits) if (d >= h.createdAt && h.days[wd]) day[h.id] = h.target
   }
 
-  return {
+  return translateSample({
     version: 1,
     name: 'Alex',
     habits: habits.map(({ p: _p, ...h }) => h),
     logs,
     isSample: true,
-  }
+  })
 }
 
 export function emptyState(name = ''): AppState {

@@ -5,6 +5,8 @@ import { todayKey } from '../dates'
 import { native, saveFile } from '../native'
 import { Support } from './Support'
 import { Widgets } from './Widgets'
+import { tr } from '../prefs'
+import { Look } from './Look'
 
 export function Settings({ onClose }: { onClose: () => void }) {
   const { state, setName, replace, startFresh, loadSample } = useStore()
@@ -21,70 +23,75 @@ export function Settings({ onClose }: { onClose: () => void }) {
       const data = JSON.parse(await f.text())
       if (!isValidState(data)) throw new Error('bad')
       replace({ ...data, isSample: false })
-      setMsg('Imported.')
+      setMsg(tr('Imported.', 'Importato.'))
     } catch {
-      setMsg('That file is not a Dayloop backup.')
+      setMsg(tr('That file is not a Dayloop backup.', 'Questo file non è un backup di Dayloop.'))
     }
   }
 
   return (
     <div className="modal-back" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Settings">
+      <div className="modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={tr('Settings', 'Impostazioni')}>
         <div className="modal-head">
-          <h3>Settings</h3>
-          <button className="icon-btn" onClick={onClose} aria-label="Close">
+          <h3>{tr('Settings', 'Impostazioni')}</h3>
+          <button className="icon-btn" onClick={onClose} aria-label={tr('Close', 'Chiudi')}>
             <Icon name="x" />
           </button>
         </div>
 
         <label className="field">
-          <span className="kicker">Your name</span>
+          <span className="kicker">{tr('Your name', 'Il tuo nome')}</span>
           <input
             className="input"
             value={name}
-            placeholder="What should we call you?"
+            placeholder={tr('What should we call you?', 'Come ti chiami?')}
             onChange={(e) => setLocal(e.target.value)}
             onBlur={() => setName(name.trim())}
           />
         </label>
 
+        <Look />
         <Widgets />
 
-        <div className="kicker" style={{ marginTop: 18 }}>Your data</div>
-        <p className="dim small">Everything is stored {native ? 'on this phone' : 'in this browser'} only. Export a backup now and then.</p>
+        <div className="kicker" style={{ marginTop: 18 }}>{tr('Your data', 'I tuoi dati')}</div>
+        <p className="dim small">{native
+            ? tr('Everything is stored on this phone only. Export a backup now and then.', 'Tutto resta solo su questo telefono. Esporta un backup ogni tanto.')
+            : tr('Everything is stored in this browser only. Export a backup now and then.', 'Tutto resta solo in questo browser. Esporta un backup ogni tanto.')}</p>
         <div className="btn-row">
           <button className="btn" onClick={exportData}>
-            <Icon name="download" size={16} /> Export backup
+            <Icon name="download" size={16} /> {tr('Export backup', 'Esporta backup')}
           </button>
           <button className="btn" onClick={() => file.current?.click()}>
-            <Icon name="upload" size={16} /> Import backup
+            <Icon name="upload" size={16} /> {tr('Import backup', 'Importa backup')}
           </button>
           <input ref={file} type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && importData(e.target.files[0])} />
         </div>
 
-        <div className="kicker" style={{ marginTop: 18 }}>Start over</div>
+        <div className="kicker" style={{ marginTop: 18 }}>{tr('Start over', 'Ricomincia')}</div>
         <div className="btn-row">
           <button
             className="btn danger"
             onClick={() => {
-              if (confirm(state.isSample ? 'Clear the sample data and start with no habits?' : 'Delete all your habits and history? This cannot be undone.')) {
+              if (confirm(state.isSample
+                ? tr('Clear the sample data and start with no habits?', "Cancellare i dati di esempio e iniziare senza abitudini?")
+                : tr('Delete all your habits and history? This cannot be undone.', 'Eliminare tutte le abitudini e lo storico? Non si può annullare.'))) {
                 startFresh()
                 onClose()
               }
             }}
           >
-            <Icon name="trash" size={16} /> {state.isSample ? 'Clear sample, start fresh' : 'Delete everything'}
+            <Icon name="trash" size={16} /> {state.isSample ? tr('Clear sample, start fresh', "Cancella l'esempio e inizia") : tr('Delete everything', 'Elimina tutto')}
           </button>
           <button
             className="btn"
             onClick={() => {
-              if (state.isSample || confirm('Replace your data with the sample year?')) {
+              if (state.isSample || confirm(tr('Replace your data with the sample year?', "Sostituire i tuoi dati con l'anno di esempio?"))) {
                 loadSample()
                 onClose()
               }
             }}
           >
-            Load sample year
+            {tr('Load sample year', "Carica l'anno di esempio")}
           </button>
         </div>
         {msg && <p className="small" style={{ marginTop: 12 }}>{msg}</p>}

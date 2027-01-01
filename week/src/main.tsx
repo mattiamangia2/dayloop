@@ -4,12 +4,20 @@ import { StoreProvider } from './store'
 import App from './App'
 import './styles.css'
 import { native } from '../../src/native'
+import { usePrefs } from '../../src/prefs'
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
+function Root() {
+  usePrefs() // draw everything again in the new language
+  return (
     <StoreProvider>
       <App />
     </StoreProvider>
+  )
+}
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <Root />
   </StrictMode>,
 )
 

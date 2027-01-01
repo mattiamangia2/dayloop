@@ -3,8 +3,10 @@ import { isValidState, useStore } from './store'
 import { Modal } from './ui'
 import { emptyState, sampleState, blankDays } from './sample'
 import { iso, mondayOf } from './dates'
-import { saveFile } from '../../src/native'
+import { native, saveFile } from '../../src/native'
 import type { State } from './types'
+import { tr } from '../../src/prefs'
+import { Look } from '../../src/components/Look'
 
 /** Untick everything for a new week; optionally clear the day plans and day labels too. */
 export function resetWeek(d: State, clearPlans: boolean) {
@@ -36,20 +38,28 @@ export function Settings({ onClose }: { onClose: () => void }) {
       const data = JSON.parse(await f.text())
       if (!isValidState(data)) throw new Error('bad')
       replace(data)
-      setMsg('Imported.')
+      setMsg(tr('Imported.', 'Importato.'))
     } catch {
-      setMsg('That file is not a backup from this app.')
+      setMsg(tr('That file is not a backup from this app.', 'Questo file non è un backup di questa pagina.'))
     }
   }
 
   return (
-    <Modal title="Settings" onClose={onClose}>
+    <Modal title={tr('Settings', 'Impostazioni')} onClose={onClose}>
       <div className="settings">
         <section>
-          <h4>New week</h4>
-          <p className="dim">Removes finished to-dos, unticks movement and tonight's one thing. Open to-dos carry over.</p>
+          <Look />
+        </section>
+        <section>
+          <h4>{tr('New week', 'Nuova settimana')}</h4>
+          <p className="dim">
+            {tr(
+              "Removes finished to-dos, unticks movement and tonight's one thing. Open to-dos carry over.",
+              'Toglie le cose finite e azzera il movimento e la cosa di stasera. Le cose da fare aperte restano.',
+            )}
+          </p>
           <label className="check">
-            <input type="checkbox" checked={clearPlans} onChange={(e) => setClearPlans(e.target.checked)} /> Also clear day plans (dinners, content) and day labels
+            <input type="checkbox" checked={clearPlans} onChange={(e) => setClearPlans(e.target.checked)} /> {tr('Also clear day plans (dinners, content) and day labels', 'Svuota anche i piani dei giorni (cene, contenuti) e le etichette')}
           </label>
           <button
             className="pill dark"
@@ -58,49 +68,54 @@ export function Settings({ onClose }: { onClose: () => void }) {
               onClose()
             }}
           >
-            Start a new week
+            {tr('Start a new week', 'Inizia una nuova settimana')}
           </button>
         </section>
         <section>
           <h4>Backup</h4>
           <p className="dim">
-            Everything lives in this browser only. Your phone and computer each keep their own copy, so use a backup to move it across.
+            {native
+              ? tr('Everything lives on this phone only. Use a backup to move it to another device.', 'Tutto resta solo su questo telefono. Usa un backup per spostarlo su un altro dispositivo.')
+              : tr(
+                  'Everything lives in this browser only. Your phone and computer each keep their own copy, so use a backup to move it across.',
+                  'Tutto resta solo in questo browser. Telefono e computer hanno ognuno la propria copia, quindi usa un backup per spostarla.',
+                )}
           </p>
           <div className="row-btns">
             <button className="pill" onClick={exportData}>
-              Export backup
+              {tr('Export backup', 'Esporta backup')}
             </button>
             <button className="pill" onClick={() => file.current?.click()}>
-              Import backup
+              {tr('Import backup', 'Importa backup')}
             </button>
             <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => e.target.files?.[0] && importData(e.target.files[0])} />
           </div>
           {msg && <p className="msg">{msg}</p>}
         </section>
         <section>
-          <h4>Start over</h4>
+          <h4>{tr('Start over', 'Ricomincia')}</h4>
           <div className="row-btns">
             <button
               className="pill"
               onClick={() => {
-                if (confirm('Clear everything and start with an empty board?')) {
+                if (confirm(tr('Clear everything and start with an empty board?', 'Cancellare tutto e iniziare con una bacheca vuota?'))) {
                   replace(emptyState())
                   onClose()
                 }
               }}
             >
-              Clear sample, start fresh
+              {tr('Clear sample, start fresh', "Cancella l'esempio e inizia")}
             </button>
             <button
               className="link"
               onClick={() => {
-                if (confirm('Replace your board with the sample week?')) {
+                if (confirm(tr('Replace your board with the sample week?', 'Sostituire la tua bacheca con la settimana di esempio?'))) {
                   replace(sampleState())
                   onClose()
                 }
               }}
             >
-              Load the sample week
+              {tr('Load the sample week', 'Carica la settimana di esempio')}
             </button>
           </div>
         </section>

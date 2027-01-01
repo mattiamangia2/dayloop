@@ -67,6 +67,15 @@ You can do the same any time from the gear → **Start a new week**, with an opt
 
 ---
 
+## Language and theme
+
+Open **Settings** (gear icon) in either app:
+
+- **Language**: English or Italiano. The first time, it follows your phone or browser.
+- **Theme**: Auto, Light or Dark. Auto follows your phone. It starts on Dark.
+
+Both apps share the choice. What you wrote yourself, like habit names, is never translated. In the Android app the widgets use the same language, and follow the phone's own light or dark mode.
+
 ## On your phone
 
 <p align="center">
@@ -100,7 +109,7 @@ npm run build    # static site for both apps in dist/
 
 Project layout:
 
-- `src/`: Dayloop
+- `src/`: Dayloop. Texts are written next to each other in both languages: `tr('Today', 'Oggi')`, see `src/prefs.ts`
 - `week/`: Week at a Glance (`week/index.html` and `week/src/`)
 - `public/`: icons, manifests and offline workers (`public/week/` for the second app)
 - `docs/screenshots/`: the images in this README

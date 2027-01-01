@@ -1,6 +1,7 @@
 import { useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
-import { MONTHS, addDays, dayOfYear, daysInMonth, longDate } from '../dates'
+import { monthLetters, addDays, dayOfYear, daysInMonth, longDate } from '../dates'
 import { point } from './Loop'
+import { tr } from '../prefs'
 
 const INNER = 78
 const LENGTH = 62
@@ -51,11 +52,11 @@ export function YearLoop({ year, cells, today, until, color, selected, onSelect,
         viewBox="0 0 340 340"
         role="slider"
         tabIndex={0}
-        aria-label={`Days of ${year}`}
+        aria-label={tr(`Days of ${year}`, `Giorni del ${year}`)}
         aria-valuemin={1}
         aria-valuemax={last}
         aria-valuenow={doySel ?? last}
-        aria-valuetext={selected ? longDate(selected) : 'No day picked'}
+        aria-valuetext={selected ? longDate(selected) : tr('No day picked', 'Nessun giorno scelto')}
         onKeyDown={onKey}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId)
@@ -89,13 +90,13 @@ export function YearLoop({ year, cells, today, until, color, selected, onSelect,
           const [x, y] = point(INNER + LENGTH + 7, angle(doySel))
           return <circle cx={x} cy={y} r="3.5" fill="var(--text)" />
         })()}
-        {MONTHS.map((m, i) => {
+        {monthLetters().map((m, i) => {
           const len = daysInMonth(year, i)
           const [x, y] = point(158, ((monthStart + len / 2) * 360) / total)
           monthStart += len
           return (
-            <text key={m} x={x} y={y + 4} textAnchor="middle" className="yloop-month">
-              {m[0]}
+            <text key={i} x={x} y={y + 4} textAnchor="middle" className="yloop-month">
+              {m}
             </text>
           )
         })}

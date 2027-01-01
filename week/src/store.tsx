@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { Card, State } from './types'
 import { sampleState } from './sample'
+import { translateBoard } from './translate'
+import { usePrefs } from '../../src/prefs'
 
 const KEY = 'glance:v1'
 
@@ -36,7 +38,10 @@ const Ctx = createContext<Store | null>(null)
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>(load)
+  const { lang } = usePrefs()
   const [saveError, setSaveError] = useState(false)
+
+  useEffect(() => setState(translateBoard), [lang])
 
   useEffect(() => {
     try {

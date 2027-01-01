@@ -4,6 +4,7 @@ import { Icon } from '../icons'
 import { habitLinks, type HabitLink } from '../links'
 import { useStore } from '../store'
 import { useUI } from '../ui'
+import { tr } from '../prefs'
 
 const pct = (v: number) => `${Math.round(v * 100)}%`
 
@@ -32,10 +33,10 @@ export function HelpsPanel() {
   }
 
   return (
-    <section className="panel" aria-label="What helps what">
+    <section className="panel" aria-label={tr('What helps what', 'Cosa aiuta cosa')}>
       <div className="row-between">
-        <span className="kicker">What helps what</span>
-        <span className="kicker">Up to a year</span>
+        <span className="kicker">{tr('What helps what', 'Cosa aiuta cosa')}</span>
+        <span className="kicker">{tr('Up to a year', 'Fino a un anno')}</span>
       </div>
       <div className="helps">
         <div className="helps-map">
@@ -65,7 +66,7 @@ export function HelpsPanel() {
                 className={`helps-node ${linked ? 'linked' : ''} ${picked === h.id ? 'on' : ''} ${sel && sel.id !== h.id && !near.has(h.id) ? 'faded' : ''}`}
                 style={{ ['--c' as string]: h.color, left: `${x}%`, top: `${y}%`, width: `${size}%`, height: `${size}%` }}
                 aria-pressed={picked === h.id}
-                aria-label={`Links of ${h.name}`}
+                aria-label={tr(`Links of ${h.name}`, `Legami di ${h.name}`)}
                 title={h.name}
                 onClick={() => setPicked(picked === h.id ? null : h.id)}
               >
@@ -79,26 +80,29 @@ export function HelpsPanel() {
           {cards.map((l) => (
             <div className="helps-card" key={l.a.id + l.b.id} style={{ ['--c' as string]: l.a.color }}>
               <b>
-                {l.b.name} goes better with {l.a.name}
+                {tr(`${l.b.name} goes better with ${l.a.name}`, `${l.b.name} va meglio con ${l.a.name}`)}
               </b>
-              <Bar label="Days with it" value={l.withA} />
-              <Bar label="Days without" value={l.withoutA} muted />
+              <Bar label={tr('Days with it', 'Giorni con')} value={l.withA} />
+              <Bar label={tr('Days without', 'Giorni senza')} value={l.withoutA} muted />
             </div>
           ))}
           {cards.length === 0 && (
             <p className="dim">
               {sel
-                ? `No clear link for ${sel.name} yet.`
-                : 'No clear links yet. Dayloop compares the days you did a habit with the days you skipped it, so it needs a few weeks with some of both.'}
+                ? tr(`No clear link for ${sel.name} yet.`, `Ancora nessun legame chiaro per ${sel.name}.`)
+                : tr(
+                    'No clear links yet. Dayloop compares the days you did a habit with the days you skipped it, so it needs a few weeks with some of both.',
+                    "Ancora nessun legame chiaro. Dayloop confronta i giorni in cui fai un'abitudine con quelli in cui la salti, quindi servono alcune settimane con un po' di entrambi.",
+                  )}
             </p>
           )}
           {!sel && links[0] && (
             <div className="helps-tip">
               <Icon name="sparkle" size={20} />
-              <span>On a hard day, try starting with {links[0].a.name}. It has the clearest link.</span>
+              <span>{tr(`On a hard day, try starting with ${links[0].a.name}. It has the clearest link.`, `In una giornata difficile, prova a iniziare da ${links[0].a.name}. Ha il legame più chiaro.`)}</span>
             </div>
           )}
-          {cards.length > 0 && <p className="dim xsmall">These habits tend to happen on the same days. That does not prove one causes the other.</p>}
+          {cards.length > 0 && <p className="dim xsmall">{tr('These habits tend to happen on the same days. That does not prove one causes the other.', "Queste abitudini tendono a capitare negli stessi giorni. Questo non prova che una sia la causa dell'altra.")}</p>}
         </div>
       </div>
     </section>

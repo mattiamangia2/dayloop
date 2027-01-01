@@ -1,0 +1,40 @@
+<resources>
+    <string name="widget_today">Abitudini di oggi</string>
+    <string name="widget_today_d">Tocca un\'abitudine per segnarla</string>
+    <string name="widget_ring">Cerchio</string>
+    <string name="widget_ring_d">I tuoi progressi di oggi e la prossima abitudine</string>
+    <string name="widget_next">Prossima abitudine</string>
+    <string name="widget_next_d">La prossima abitudine da fare, con un tocco per completarla</string>
+    <string name="widget_streak">Serie</string>
+    <string name="widget_streak_d">Quanti giorni perfetti di fila</string>
+    <string name="widget_year">Cerchio dell\'anno</string>
+    <string name="widget_year_d">Una linea per ogni giorno dell\'anno</string>
+    <string name="widget_week">Questa settimana</string>
+    <string name="widget_week_d">Sette giorni, un anello ciascuno</string>
+    <string name="open_app">Apri Dayloop per aggiungere la prima abitudine</string>
+    <string name="none_today">Niente in programma oggi</string>
+
+    <string name="today">Oggi</string>
+    <string name="done_of">%1$d di %2$d fatte</string>
+    <string name="page">Pagina %1$s, mostra altre abitudini</string>
+    <plurals name="perfect">
+        <item quantity="one">giorno perfetto</item>
+        <item quantity="many">giorni perfetti</item>
+        <item quantity="other">giorni perfetti</item>
+    </plurals>
+    <string name="year_read">%1$s di abitudini fatte nel %2$d</string>
+    <string name="week_read">Questa settimana: %1$d giorni perfetti</string>
+    <string name="in_a_row">di fila</string>
+    <string name="all_done">Tutto fatto</string>
+    <string name="add_habit">Nuova abitudine</string>
+    <string name="free_today">Oggi libero</string>
+    <string name="habit_done">%1$s, fatta</string>
+    <string name="habit_not_done">%1$s, non fatta</string>
+    <string name="month_letters">GFMAMGLASOND</string>
+    <string name="day_letters">LMMGVSD</string>
+
+    <string name="no_files_app">Nessuna app trovata per salvare i file</string>
+    <string name="picture_failed">Non riesco a salvare l\'immagine</string>
+    <string name="backup_saved">Backup salvato</string>
+    <string name="file_failed">Non riesco a salvare il file</string>
+</resources>

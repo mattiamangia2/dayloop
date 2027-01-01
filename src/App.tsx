@@ -13,12 +13,13 @@ import { Today } from './views/Today'
 import { Habits } from './views/Habits'
 import { Year } from './views/Year'
 import { Insights } from './views/Insights'
+import { tr } from './prefs'
 
-const TABS: { id: View; label: string; icon: string }[] = [
-  { id: 'today', label: 'Today', icon: 'loop' },
-  { id: 'habits', label: 'Habits', icon: 'sliders' },
-  { id: 'year', label: 'Year', icon: 'yearLoop' },
-  { id: 'insights', label: 'Insights', icon: 'bars' },
+const TABS: { id: View; label: [string, string]; icon: string }[] = [
+  { id: 'today', label: ['Today', 'Oggi'], icon: 'loop' },
+  { id: 'habits', label: ['Habits', 'Abitudini'], icon: 'sliders' },
+  { id: 'year', label: ['Year', 'Anno'], icon: 'yearLoop' },
+  { id: 'insights', label: ['Insights', 'Analisi'], icon: 'bars' },
 ]
 
 function readView(): View {
@@ -118,32 +119,32 @@ export default function App() {
                 aria-selected={view === tab.id}
                 className={`tab ${view === tab.id ? 'on' : ''}`}
                 onClick={() => go(tab.id)}
-                aria-label={tab.label}
-                title={`${tab.label} (${i + 1})`}
+                aria-label={tr(...tab.label)}
+                title={`${tr(...tab.label)} (${i + 1})`}
               >
                 <Icon name={tab.icon} size={19} />
-                <span>{tab.label}</span>
+                <span>{tr(...tab.label)}</span>
               </button>
             ))}
           </nav>
           <div className="top-right">
-            <a className="pill app-switch" href="./week/" title="Switch to Week at a Glance">
+            <a className="pill app-switch" href="./week/" title={tr('Switch to Week at a Glance', 'Vai alla tua settimana')}>
               <Icon name="grid" size={15} />
-              <span className="hide-sm">My week</span>
+              <span className="hide-sm">{tr('My week', 'Settimana')}</span>
             </a>
-            <button className="pill hide-sm" onClick={() => go('today')} title="Done today">
+            <button className="pill hide-sm" onClick={() => go('today')} title={tr('Done today', 'Fatte oggi')}>
               <Ring value={t.due ? t.done / t.due : 0} size={18} stroke={3} color={t.due && t.done === t.due ? 'var(--good)' : 'var(--text)'} />
               <b>
                 {t.done}/{t.due}
               </b>
-              <span className="dim hide-sm">today</span>
+              <span className="dim hide-sm">{tr('today', 'oggi')}</span>
             </button>
-            <div className="pill" title="Perfect days in a row">
+            <div className="pill" title={tr('Perfect days in a row', 'Giorni perfetti di fila')}>
               <Icon name="flame" size={15} className="flame" />
               <b>{perfect}</b>
-              <span className="dim hide-sm">perfect days</span>
+              <span className="dim hide-sm">{perfect === 1 ? tr('perfect day', 'giorno perfetto') : tr('perfect days', 'giorni perfetti')}</span>
             </div>
-            <button className="icon-btn round" onClick={() => setSettings(true)} aria-label="Settings">
+            <button className="icon-btn round" onClick={() => setSettings(true)} aria-label={tr('Settings', 'Impostazioni')}>
               <Icon name="settings" size={17} />
             </button>
           </div>
@@ -159,18 +160,18 @@ export default function App() {
         <footer className="footbar">
           <div className="keys hide-sm">
             <kbd>←</kbd>
-            <kbd>→</kbd> move <kbd>↵</kbd> check <kbd>1</kbd>–<kbd>4</kbd> views
+            <kbd>→</kbd> {tr('move', 'sposta')} <kbd>↵</kbd> {tr('check', 'segna')} <kbd>1</kbd>–<kbd>4</kbd> {tr('views', 'pagine')}
           </div>
           <div className="dim">
             {state.isSample ? (
               <>
-                Sample year of a made-up person.{' '}
+                {tr('Sample year of a made-up person.', 'Anno di esempio di una persona inventata.')}{' '}
                 <button className="link" onClick={() => setSettings(true)}>
-                  Start your own
+                  {tr('Start your own', 'Inizia il tuo')}
                 </button>
               </>
             ) : (
-              native ? 'Saved on this phone' : 'Saved in this browser'
+              native ? tr('Saved on this phone', 'Salvato su questo telefono') : tr('Saved in this browser', 'Salvato in questo browser')
             )}
           </div>
         </footer>

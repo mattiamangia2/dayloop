@@ -19,9 +19,47 @@
   --up: #a8d89a;
   --down: #f07a7a;
   --danger: #f08a7a;
+  /* text on a filled --text shape */
+  --on-text: #17110f;
+  --accent-text: #ff8a5c;
+  --soft-text: #c9beb5;
+  --bar: #2c2522;
+  --halo: rgb(18 15 14 / 80%); /* not color-mix: older Android WebViews draw those shadows in white */
+  --shade: rgb(12 8 6 / 65%);
+  --shadow: #17110f;
+  --gold: #f2b54a;
   --r: 30px;
   --font: Outfit, system-ui, -apple-system, sans-serif;
   color-scheme: dark;
+}
+
+/* Light theme (src/prefs.ts sets data-theme). Cream ground like the light widgets. Habit colours stay the same,
+   but small icons and coloured text get a darker shade, because the full colour is hard to read on cream. */
+:root[data-theme='light'] {
+  --bg: #f5efe9;
+  --frame: #f5efe9;
+  --panel: #ffffff;
+  --panel-2: #eae0d6;
+  --line: #e6dbd0;
+  --line-2: #d8cabd;
+  --track: #ddd2c6;
+  --cell: #ddd2c6;
+  --text: #17110f;
+  --dim: #665c55;
+  --dimmer: #7b6f67;
+  --flame: #d9541f;
+  --up: #39702f;
+  --down: #b53636;
+  --danger: #b23a28;
+  --on-text: #f5efe9;
+  --accent-text: #b5461f;
+  --soft-text: #574d46;
+  --bar: #ffffff;
+  --halo: rgb(245 239 233 / 80%);
+  --shade: rgb(60 45 38 / 45%);
+  --shadow: rgb(60 45 38 / 40%);
+  --gold: #8f6108;
+  color-scheme: light;
 }
 
 * { box-sizing: border-box; }
@@ -58,7 +96,7 @@ p { margin: 4px 0; }
 .up { color: var(--up); }
 .down { color: var(--down); }
 .flame { color: var(--flame); }
-.link { color: var(--accent); font-size: 12px; text-decoration: underline; text-underline-offset: 2px; }
+.link { color: var(--accent-text); font-size: 12px; text-decoration: underline; text-underline-offset: 2px; }
 .stack { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 
 /* ---------- shell ---------- */
@@ -82,7 +120,7 @@ p { margin: 4px 0; }
   font-size: 16px; color: var(--dim); transition: background 0.2s, color 0.2s;
 }
 .tab:hover { color: var(--text); }
-.tab.on { background: var(--text); color: var(--ink); }
+.tab.on { background: var(--text); color: var(--on-text); }
 .top-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 .app-switch { color: var(--text); text-decoration: none; }
 .app-switch:hover { background: var(--panel-2); }
@@ -167,6 +205,7 @@ kbd {
 .wday:hover:not(:disabled) { background: var(--panel); }
 .wday .wl { font-weight: 600; }
 .wday.on { background: var(--panel-2); color: var(--text); font-weight: 600; --track: #4a403a; }
+:root[data-theme='light'] .wday.on { background: var(--panel); --track: #ddd2c6; }
 .wday.future { opacity: 0.5; }
 
 .loop-wrap { position: relative; }
@@ -195,7 +234,7 @@ kbd {
 .hpill b { font-size: 18px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
 .hpill b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .hpill-streak { white-space: nowrap; }
-.hpill small { font-size: 15px; color: #c9beb5; margin-top: 1px; }
+.hpill small { font-size: 15px; color: var(--soft-text); margin-top: 1px; }
 .hpill-icon {
   width: 48px; height: 48px; margin-right: 4px; border-radius: 99px; display: grid; place-items: center; flex: none;
   background: color-mix(in srgb, var(--c) 38%, var(--bg)); color: color-mix(in srgb, var(--c) 75%, white);
@@ -265,7 +304,7 @@ button.round-btn:active { transform: scale(0.92); }
 .form-fields { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .seg { display: flex; padding: 3px; gap: 2px; background: var(--panel-2); border-radius: 999px; }
 .seg button { flex: 1 1 0; min-width: 0; height: 42px; padding: 0 14px; border-radius: 999px; font-size: 15px; font-weight: 600; color: var(--dim); white-space: nowrap; }
-.seg button.on { background: var(--text); color: var(--ink); }
+.seg button.on { background: var(--text); color: var(--on-text); }
 .seg.wrap { display: grid; grid-template-columns: 1fr 1fr; border-radius: 26px; }
 .stepper { display: flex; align-items: center; gap: 8px; }
 .stepper button {
@@ -283,7 +322,7 @@ button.round-btn:active { transform: scale(0.92); }
 .icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 4px; }
 .icon-grid button { aspect-ratio: 1; border-radius: 99px; display: grid; place-items: center; color: var(--dim); }
 .icon-grid button:hover { background: var(--panel-2); color: var(--text); }
-.icon-grid button.on { background: var(--text); color: var(--ink); }
+.icon-grid button.on { background: var(--text); color: var(--on-text); }
 .swatches { display: flex; gap: 8px; flex-wrap: wrap; }
 .swatches button { width: 38px; height: 38px; border-radius: 99px; transition: transform 0.15s; }
 .swatches button:hover { transform: scale(1.1); }
@@ -292,8 +331,8 @@ button.round-btn:active { transform: scale(0.92); }
 .form .row-between { flex-wrap: wrap; }
 .presets .link { color: var(--dim); font-size: 14px; text-decoration: none; }
 .presets .link:hover { color: var(--text); }
-.presets .link.on { color: var(--accent); }
-.hint { color: var(--accent); font-size: 14px; }
+.presets .link.on { color: var(--accent-text); }
+.hint { color: var(--accent-text); font-size: 14px; }
 .day-toggles { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
 .day-toggles button {
   height: 50px; border-radius: 99px; font-size: 13px; font-weight: 600; background: var(--panel-2); color: var(--dim);
@@ -319,13 +358,14 @@ button.round-btn:active { transform: scale(0.92); }
   color: color-mix(in srgb, var(--c, var(--text)) 80%, white); transition: background 0.2s, color 0.2s;
 }
 .fchip.on { background: var(--c, var(--text)); color: var(--ink); }
+.fchip.all.on { color: var(--on-text); }
 .bubbles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; max-width: 520px; }
 .bubble {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 104px; padding: 10px 6px;
   border-radius: 52px; text-align: center; background: color-mix(in srgb, var(--c) 20%, var(--bg));
 }
 .bubble b { font-size: 32px; font-weight: 600; line-height: 1.1; color: color-mix(in srgb, var(--c) 75%, white); }
-.bubble span { font-size: 14px; color: #c9beb5; line-height: 1.2; }
+.bubble span { font-size: 14px; color: var(--soft-text); line-height: 1.2; }
 .ystats { display: flex; flex-direction: column; gap: 4px; }
 .ystat { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .ystat:last-child { border-bottom: 0; }
@@ -363,7 +403,7 @@ button.round-btn:active { transform: scale(0.92); }
 .helps-bar .track { height: 14px; border-radius: 7px; background: var(--cell); overflow: hidden; }
 .helps-bar .track i { display: block; height: 100%; border-radius: 7px; background: var(--c); }
 .helps-tip { display: flex; gap: 12px; align-items: center; border-radius: 26px; padding: 14px 18px; background: color-mix(in srgb, #f2b54a 22%, var(--bg)); }
-.helps-tip svg { color: #f2b54a; flex: none; }
+.helps-tip svg { color: var(--gold); flex: none; }
 @media (max-width: 800px) { .helps { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- insights ---------- */
@@ -401,14 +441,14 @@ button.round-btn:active { transform: scale(0.92); }
 .toast {
   position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 50;
   display: flex; align-items: center; gap: 10px; padding: 10px 18px 10px 10px; border-radius: 99px;
-  background: var(--panel-2); border: 1px solid var(--line-2); box-shadow: 0 20px 40px -10px var(--ink); font-size: 16px;
+  background: var(--panel-2); border: 1px solid var(--line-2); box-shadow: 0 20px 40px -10px var(--shadow); font-size: 16px;
   animation: toast 0.35s cubic-bezier(.2,.9,.3,1.3); white-space: nowrap; max-width: calc(100vw - 32px);
 }
 .toast .dim { overflow: hidden; text-overflow: ellipsis; }
 @keyframes toast { from { opacity: 0; transform: translate(-50%, 16px) scale(0.95); } }
 .toast-check { width: 26px; height: 26px; border-radius: 99px; background: var(--good); color: var(--ink); display: grid; place-items: center; flex: none; }
 .modal-back {
-  position: fixed; inset: 0; background: rgba(12, 8, 6, 0.65); backdrop-filter: blur(4px); z-index: 40;
+  position: fixed; inset: 0; background: var(--shade); backdrop-filter: blur(4px); z-index: 40;
   display: grid; place-items: center; padding: 16px; animation: fade 0.2s ease;
 }
 .modal {
@@ -453,7 +493,7 @@ button.round-btn:active { transform: scale(0.92); }
   /* The menu floats at the bottom, in reach of the thumb. */
   .tabs {
     position: fixed; z-index: 30; bottom: calc(14px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
-    box-shadow: 0 0 0 10px rgb(18 15 14 / 80%); /* older Android WebViews draw color-mix shadows in white */
+    background: var(--bar); box-shadow: 0 0 0 10px var(--halo);
   }
   .tab { height: 52px; padding: 0 17px; }
   .tab:not(.on) span { display: none; }
@@ -502,7 +542,16 @@ button.round-btn:active { transform: scale(0.92); }
 .widget-row b, .widget-row .grow span { display: block; }
 .widget-pic { width: 84px; height: 64px; display: grid; place-items: center; flex: none; }
 .widget-pic img { max-width: 100%; max-height: 64px; display: block; }
-.widget-add { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); font-weight: 600; font-size: 13px; }
-a.btn { text-decoration: none; }
+.widget-add { display: inline-flex; align-items: center; gap: 4px; color: var(--accent-text); font-weight: 600; font-size: 13px; }
+a.btn { color: inherit; text-decoration: none; }
+a.btn.primary { color: var(--ink); }
 .support { align-items: center; justify-content: space-between; }
 .support img { border-radius: 14px; }
+
+/* ---------- light theme: darker shades for small coloured parts ---------- */
+:root[data-theme='light'] :is(.tile svg, .hpill-icon, .hpill .hcheck, .loop-icon, .fchip, .bubble b, .helps-node, .day-row .check) {
+  --deep: color-mix(in srgb, var(--c, var(--text)) 50%, var(--ink));
+}
+:root[data-theme='light'] .tile svg { color: color-mix(in srgb, currentColor 50%, var(--ink)); }
+:root[data-theme='light'] :is(.hpill:not(.big) .hpill-icon, .loop-icon:not(.lit), .fchip:not(.on), .bubble b, .helps-node:not(.linked)) { color: var(--deep); }
+:root[data-theme='light'] :is(.hpill:not(.big):not(.done) .hcheck, .day-row .check:not(.on)) { border-color: color-mix(in srgb, var(--c) 75%, var(--ink)); color: var(--deep); }
