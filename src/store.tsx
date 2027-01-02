@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { AppState, Habit } from './types'
 import { native } from './native'
-import { emptyState, sampleState } from './sample'
+import { usePrefs } from './prefs'
+import { emptyState, sampleState, translateSample } from './sample'
 
 const KEY = 'dayloop:v1'
 /** Earlier name of the app; data saved under it is moved over on first load. */
@@ -72,6 +73,9 @@ const Ctx = createContext<Store | null>(null)
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AppState>(load)
+  const { lang } = usePrefs()
+
+  useEffect(() => setState(translateSample), [lang])
 
   useEffect(() => {
     if (native) {

@@ -4,9 +4,11 @@ import { COLORS } from './types'
 import { useStore } from './store'
 import { AddLine, Editable, Modal, Pic } from './ui'
 import { Icon } from '../../src/icons'
-import { DAY_LETTER, DAY_SHORT, weekdayIndex } from './dates'
+import { weekdayIndex } from './dates'
 import { item, uid } from './sample'
 import { shrinkImage } from './images'
+import { tr } from '../../src/prefs'
+import { weekdayLetters, weekdays } from '../../src/dates'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -38,24 +40,24 @@ function CardMenu({ card, onClose }: { card: Card; onClose: () => void }) {
           <button
             key={col}
             className={`swatch c-${col} ${card.color === col ? 'on' : ''}`}
-            aria-label={`Colour ${col}`}
+            aria-label={`${tr('Colour', 'Colore')} ${col}`}
             onClick={() => updateCard(card.id, (c) => void (c.color = col))}
           />
         ))}
       </div>
       <div className="menu-moves">
-        <button onClick={() => move('left')} aria-label="Move left">←</button>
-        <button onClick={() => move('up')} aria-label="Move up">↑</button>
-        <button onClick={() => move('down')} aria-label="Move down">↓</button>
-        <button onClick={() => move('right')} aria-label="Move right">→</button>
+        <button onClick={() => move('left')} aria-label={tr('Move left', 'Sposta a sinistra')}>←</button>
+        <button onClick={() => move('up')} aria-label={tr('Move up', 'Sposta su')}>↑</button>
+        <button onClick={() => move('down')} aria-label={tr('Move down', 'Sposta giù')}>↓</button>
+        <button onClick={() => move('right')} aria-label={tr('Move right', 'Sposta a destra')}>→</button>
       </div>
       <button
         className="menu-danger"
         onClick={() => {
-          if (confirm(`Remove “${card.title}”?`)) update((d) => void (d.cards = d.cards.filter((c) => c.id !== card.id)))
+          if (confirm(tr(`Remove “${card.title}”?`, `Eliminare “${card.title}”?`))) update((d) => void (d.cards = d.cards.filter((c) => c.id !== card.id)))
         }}
       >
-        Remove card
+        {tr('Remove card', 'Elimina scheda')}
       </button>
     </div>
   )
@@ -67,9 +69,9 @@ function Shell({ card, right, children }: { card: Card; right?: ReactNode; child
   return (
     <section className={`card c-${card.color} t-${card.type}`}>
       <header className="card-head">
-        <Editable className="kicker" value={card.title} onChange={(v) => updateCard(card.id, (c) => void (c.title = v || 'Untitled'))} label="Card title" />
+        <Editable className="kicker" value={card.title} onChange={(v) => updateCard(card.id, (c) => void (c.title = v || tr('Untitled', 'Senza titolo')))} label={tr('Card title', 'Titolo della scheda')} />
         <span className="head-right">{right}</span>
-        <button className="dots" aria-label="Card options" onClick={() => setMenu((m) => !m)}>
+        <button className="dots" aria-label={tr('Card options', 'Opzioni della scheda')} onClick={() => setMenu((m) => !m)}>
           ⋯
         </button>
         {menu && <CardMenu card={card} onClose={() => setMenu(false)} />}
@@ -94,28 +96,28 @@ function ItemRow({ it, onChange, onDelete }: { it: Item; onChange: (it: Item) =>
           setEdit(false)
         }}
       >
-        <input autoFocus value={d.text} onChange={(e) => setD({ ...d, text: e.target.value })} placeholder="What" aria-label="What" />
+        <input autoFocus value={d.text} onChange={(e) => setD({ ...d, text: e.target.value })} placeholder={tr('What', 'Cosa')} aria-label={tr('What', 'Cosa')} />
         <div className="item-edit-row">
-          <input value={d.detail} onChange={(e) => setD({ ...d, detail: e.target.value })} placeholder="Detail (Lesson 14, 2pm…)" aria-label="Detail" />
-          <input value={d.tag} onChange={(e) => setD({ ...d, tag: e.target.value })} placeholder="Tag (Mon, Big kid…)" aria-label="Tag" />
+          <input value={d.detail} onChange={(e) => setD({ ...d, detail: e.target.value })} placeholder={tr('Detail (Lesson 14, 2pm…)', 'Dettaglio (Lezione 14…)')} aria-label={tr('Detail', 'Dettaglio')} />
+          <input value={d.tag} onChange={(e) => setD({ ...d, tag: e.target.value })} placeholder={tr('Tag (Mon, Big kid…)', 'Etichetta (Lun…)')} aria-label={tr('Tag', 'Etichetta')} />
         </div>
         <div className="item-edit-row">
           <button type="button" className="link danger" onClick={onDelete}>
-            Delete
+            {tr('Delete', 'Elimina')}
           </button>
           <span className="grow" />
           <button type="button" className="link" onClick={() => setEdit(false)}>
-            Cancel
+            {tr('Cancel', 'Annulla')}
           </button>
           <button type="submit" className="pill dark">
-            Save
+            {tr('Save', 'Salva')}
           </button>
         </div>
       </form>
     )
   return (
     <li className={`item ${it.done ? 'done' : ''}`}>
-      <button className="box" aria-label={it.done ? `Uncheck ${it.text}` : `Check ${it.text}`} aria-pressed={it.done} onClick={() => onChange({ ...it, done: !it.done })}>
+      <button className="box" aria-label={it.done ? tr(`Uncheck ${it.text}`, `Togli la spunta a ${it.text}`) : tr(`Check ${it.text}`, `Spunta ${it.text}`)} aria-pressed={it.done} onClick={() => onChange({ ...it, done: !it.done })}>
         {it.done && <Icon name="check" size={17} stroke={3.2} />}
       </button>
       <button
@@ -148,7 +150,7 @@ function Items({ card }: { card: ListCard | MovesCard }) {
           />
         ))}
       </ul>
-      <AddLine placeholder="Add a line" onAdd={(t) => set((xs) => [...xs, item(t)])} />
+      <AddLine placeholder={tr('Add a line', 'Aggiungi una riga')} onAdd={(t) => set((xs) => [...xs, item(t)])} />
     </>
   )
 }
@@ -160,8 +162,8 @@ function Footer({ card }: { card: ListCard | MovesCard | PlanCard }) {
       <Editable
         className={card.footer ? 'note-pill' : 'note-add'}
         value={card.footer}
-        placeholder="+ note"
-        label="Card note"
+        placeholder={tr('+ note', '+ nota')}
+        label={tr('Card note', 'Nota della scheda')}
         onChange={(v) => updateCard<ListCard>(card.id, (c) => void (c.footer = v))}
       />
     </div>
@@ -177,10 +179,10 @@ function Focus({ card }: { card: FocusCard }) {
     <Shell card={card}>
       <div className="focus-row">
         <div className="focus-words">
-          <Editable className={`focus-text ${card.done ? 'struck' : ''}`} value={card.text} onChange={(v) => set((c) => void (c.text = v))} placeholder="The one thing" />
-          <Editable className="focus-note" value={card.note} onChange={(v) => set((c) => void (c.note = v))} placeholder="+ a small note" />
+          <Editable className={`focus-text ${card.done ? 'struck' : ''}`} value={card.text} onChange={(v) => set((c) => void (c.text = v))} placeholder={tr('The one thing', "L'unica cosa")} />
+          <Editable className="focus-note" value={card.note} onChange={(v) => set((c) => void (c.note = v))} placeholder={tr('+ a small note', '+ una piccola nota')} />
         </div>
-        <button className={`big-check ${card.done ? 'on' : ''}`} aria-pressed={card.done} aria-label={card.done ? 'Mark not done' : 'Mark done'} onClick={() => set((c) => void (c.done = !c.done))}>
+        <button className={`big-check ${card.done ? 'on' : ''}`} aria-pressed={card.done} aria-label={card.done ? tr('Mark not done', 'Segna come non fatta') : tr('Mark done', 'Segna come fatta')} onClick={() => set((c) => void (c.done = !c.done))}>
           <Icon name="check" size={30} stroke={2.8} />
         </button>
       </div>
@@ -197,8 +199,9 @@ function Tally({ card }: { card: Card }) {
       <div className="tally">
         <span className="tally-num">{open + inbox}</span>
         <span className="tally-words">
-          held here,
-          <br />0 in your head.
+          {tr('held here,', 'segnate qui,')}
+          <br />
+          {tr('0 in your head.', '0 in testa.')}
         </span>
       </div>
     </Shell>
@@ -210,16 +213,16 @@ function Moves({ card }: { card: MovesCard }) {
   const today = weekdayIndex()
   const done = card.marks.filter((m) => m === 2).length
   return (
-    <Shell card={card} right={<span className="accent-tag">{done} so far</span>}>
+    <Shell card={card} right={<span className="accent-tag">{tr(`${done} so far`, `${done} finora`)}</span>}>
       <div className="marks">
         {card.marks.map((m, i) => (
           <button
             key={i}
             className={`mark m${m} ${i === today ? 'today' : ''}`}
-            aria-label={`${DAY_SHORT[i]}: ${['nothing', 'planned', 'done'][m]}. Click to change.`}
+            aria-label={`${weekdays()[i]}: ${[tr('nothing', 'niente'), tr('planned', 'previsto'), tr('done', 'fatto')][m]}. ${tr('Click to change.', 'Clicca per cambiare.')}`}
             onClick={() => updateCard<MovesCard>(card.id, (c) => void (c.marks[i] = (c.marks[i] + 1) % 3))}
           >
-            <span className="mark-day">{DAY_LETTER[i]}</span>
+            <span className="mark-day">{weekdayLetters()[i]}</span>
             <span className="dot">{m === 2 && <Icon name="check" size={18} stroke={3.2} />}</span>
           </button>
         ))}
@@ -245,7 +248,7 @@ function RowEditor({ row, onSave, onDelete, onClose }: { row: Row; onSave: (r: R
   const [d, setD] = useState(row)
   const saved = state.shots.filter((s) => s.bin !== 'inbox')
   return (
-    <Modal title={onDelete ? 'Edit' : 'Add to the plan'} onClose={onClose}>
+    <Modal title={onDelete ? tr('Edit', 'Modifica') : tr('Add to the plan', 'Aggiungi al piano')} onClose={onClose}>
       <form
         className="form"
         onSubmit={(e) => {
@@ -255,9 +258,9 @@ function RowEditor({ row, onSave, onDelete, onClose }: { row: Row; onSave: (r: R
         }}
       >
         <label>
-          Day
+          {tr('Day', 'Giorno')}
           <div className="seg">
-            {DAY_SHORT.map((n, i) => (
+            {weekdays().map((n, i) => (
               <button type="button" key={n} className={d.day === i ? 'on' : ''} onClick={() => setD({ ...d, day: i })}>
                 {n}
               </button>
@@ -265,15 +268,15 @@ function RowEditor({ row, onSave, onDelete, onClose }: { row: Row; onSave: (r: R
           </div>
         </label>
         <label>
-          Title
-          <input autoFocus value={d.title} onChange={(e) => setD({ ...d, title: e.target.value })} placeholder="Turkey meatballs" />
+          {tr('Title', 'Titolo')}
+          <input autoFocus value={d.title} onChange={(e) => setD({ ...d, title: e.target.value })} placeholder={tr('Turkey meatballs', 'Polpette di tacchino')} />
         </label>
         <label>
-          Kind <span className="dim">(optional: Reel, Story, Recipe…)</span>
+          {tr('Kind', 'Tipo')} <span className="dim">{tr('(optional: Reel, Story, Recipe…)', '(facoltativo: Reel, Storia, Ricetta…)')}</span>
           <input value={d.kind} onChange={(e) => setD({ ...d, kind: e.target.value })} />
         </label>
         <label>
-          Picture <span className="dim">(an emoji, or pick a saved screenshot)</span>
+          {tr('Picture', 'Immagine')} <span className="dim">{tr('(an emoji, or pick a saved screenshot)', '(una emoji o uno screenshot salvato)')}</span>
           <div className="pic-pick">
             <input className="emoji-in" value={d.pic.startsWith('shot:') ? '' : d.pic} onChange={(e) => setD({ ...d, pic: e.target.value })} placeholder="🍲" aria-label="Emoji" />
             {saved.map((s) => (
@@ -286,12 +289,12 @@ function RowEditor({ row, onSave, onDelete, onClose }: { row: Row; onSave: (r: R
         <div className="form-foot">
           {onDelete && (
             <button type="button" className="link danger" onClick={() => (onDelete(), onClose())}>
-              Delete
+              {tr('Delete', 'Elimina')}
             </button>
           )}
           <span className="grow" />
           <button type="submit" className="pill dark">
-            Save
+            {tr('Save', 'Salva')}
           </button>
         </div>
       </form>
@@ -310,24 +313,24 @@ function Plan({ card }: { card: PlanCard }) {
   return (
     <Shell
       card={card}
-      right={<Editable className="accent-tag" value={card.tag} placeholder="+ tag" label="Card tag" onChange={(v) => updateCard<PlanCard>(card.id, (c) => void (c.tag = v))} />}
+      right={<Editable className="accent-tag" value={card.tag} placeholder={tr('+ tag', '+ etichetta')} label={tr('Card tag', 'Etichetta della scheda')} onChange={(v) => updateCard<PlanCard>(card.id, (c) => void (c.tag = v))} />}
     >
       <ul className="rows">
         {card.rows.map((r) => (
           <li key={r.id}>
             <button className={`row ${r.day === today ? 'today' : ''}`} onClick={() => setEditing(r)}>
-              <span className="row-day">{DAY_SHORT[r.day]}</span>
+              <span className="row-day">{weekdays()[r.day]}</span>
               <Pic pic={r.pic} />
               <span className="row-text">
                 {r.kind && <span className="row-kind">{r.kind}</span>}
-                <span className="row-title">{r.title || 'Open'}</span>
+                <span className="row-title">{r.title || tr('Open', 'Libero')}</span>
               </span>
             </button>
           </li>
         ))}
       </ul>
       <button className="add-row" onClick={() => setAdding(true)}>
-        + Add a day
+        + {tr('Add a day', 'Aggiungi un giorno')}
       </button>
       <Footer card={card} />
       {editing && (
@@ -354,8 +357,8 @@ export function ShotViewer({ shot, onClose }: { shot: Shot; onClose: () => void 
     <Modal title={shot.caption || 'Screenshot'} onClose={onClose}>
       <img className="viewer-img" src={shot.img} alt={shot.caption} />
       <label className="form">
-        Caption
-        <Editable value={shot.caption} onChange={(v) => set((s) => void (s.caption = v))} placeholder="Add a caption" />
+        {tr('Caption', 'Didascalia')}
+        <Editable value={shot.caption} onChange={(v) => set((s) => void (s.caption = v))} placeholder={tr('Add a caption', 'Aggiungi una didascalia')} />
       </label>
       <div className="form-foot">
         <button
@@ -368,11 +371,11 @@ export function ShotViewer({ shot, onClose }: { shot: Shot; onClose: () => void 
             onClose()
           }}
         >
-          Let it go
+          {tr('Let it go', 'Elimina')}
         </button>
         <span className="grow" />
         <button className="pill" onClick={() => (set((s) => void (s.bin = s.bin === 'recipe' ? 'keep' : 'recipe')), onClose())}>
-          Move to {shot.bin === 'recipe' ? 'Kept' : 'Recipes'}
+          {shot.bin === 'recipe' ? tr('Move to Kept', 'Sposta in Conservati') : tr('Move to Recipes', 'Sposta in Ricette')}
         </button>
       </div>
     </Modal>
@@ -408,10 +411,10 @@ function Kept({ card, onSort }: { card: Card; onSort: () => void }) {
     <Shell card={card} right={<span className="count">{pad(state.shots.length - inbox)}</span>}>
       <div className="tabs">
         <button className={tab === 'keep' ? 'on' : ''} onClick={() => setTab('keep')}>
-          Kept
+          {tr('Kept', 'Conservati')}
         </button>
         <button className={tab === 'recipe' ? 'on' : ''} onClick={() => setTab('recipe')}>
-          Recipes · {recipes}
+          {tr('Recipes', 'Ricette')} · {recipes}
         </button>
       </div>
       {shown.length ? (
@@ -419,20 +422,20 @@ function Kept({ card, onSort }: { card: Card; onSort: () => void }) {
           {shown.map((s) => (
             <button key={s.id} className="tile" onClick={() => setOpen(s)}>
               <img src={s.img} alt="" />
-              <span>{s.caption || 'Untitled'}</span>
+              <span>{s.caption || tr('Untitled', 'Senza titolo')}</span>
             </button>
           ))}
         </div>
       ) : (
-        <p className="empty">Nothing here yet. Add screenshots, then sort them.</p>
+        <p className="empty">{tr('Nothing here yet. Add screenshots, then sort them.', 'Ancora niente. Aggiungi degli screenshot, poi ordinali.')}</p>
       )}
       <div className="kept-actions">
         <button className="pill" onClick={() => file.current?.click()} disabled={busy}>
-          {busy ? 'Adding…' : '+ Add screenshots'}
+          {busy ? tr('Adding…', 'Un attimo…') : tr('+ Add screenshots', '+ Aggiungi screenshot')}
         </button>
         {inbox > 0 && (
           <button className="pill dark" onClick={onSort}>
-            Sort {inbox}
+            {tr('Sort', 'Ordina')} {inbox}
           </button>
         )}
         <input

@@ -1,4 +1,5 @@
-import { MONTHS, addDays, dayOfYear, daysInMonth } from './dates'
+import { monthLetters, addDays, dayOfYear, daysInMonth } from './dates'
+import { tr } from './prefs'
 
 export type PosterSize = 'story' | 'post'
 
@@ -33,14 +34,14 @@ export const SIZES = {
 
 export function posterThemes(color: string): PosterTheme[] {
   const solid = [
-    { name: 'Orange', bg: '#ff8a5c' },
-    { name: 'Purple', bg: '#9b6bd6' },
-    { name: 'Green', bg: '#8fbf8a' },
+    { name: tr('Orange', 'Arancione'), bg: '#ff8a5c' },
+    { name: tr('Purple', 'Viola'), bg: '#9b6bd6' },
+    { name: tr('Green', 'Verde'), bg: '#8fbf8a' },
   ].filter((t) => t.bg !== color)
   return [
-    { name: 'Main colour', bg: color, line: INK, text: INK },
-    { name: 'Dark', bg: DARK, line: color, text: CREAM },
-    { name: 'Light', bg: CREAM, line: color === '#ff8a5c' ? '#d65a3a' : color, text: INK },
+    { name: tr('Main colour', 'Colore principale'), bg: color, line: INK, text: INK },
+    { name: tr('Dark', 'Scuro'), bg: DARK, line: color, text: CREAM },
+    { name: tr('Light', 'Chiaro'), bg: CREAM, line: color === '#ff8a5c' ? '#d65a3a' : color, text: INK },
     ...solid.slice(0, 2).map((t) => ({ ...t, line: INK, text: INK })),
   ]
 }
@@ -86,11 +87,11 @@ export function drawPoster(canvas: HTMLCanvasElement, size: PosterSize, theme: P
   c.fillStyle = theme.text
   font(34)
   let before = 0
-  MONTHS.forEach((m, i) => {
+  monthLetters().forEach((m, i) => {
     const len = daysInMonth(data.year, i)
     const a = ((before + len / 2) / total) * 2 * Math.PI - Math.PI / 2
     before += len
-    text(m[0], cx + 442 * Math.cos(a), cy + 442 * Math.sin(a) + 12, 'center')
+    text(m, cx + 442 * Math.cos(a), cy + 442 * Math.sin(a) + 12, 'center')
   })
 
   font(130)

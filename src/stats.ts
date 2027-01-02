@@ -1,5 +1,6 @@
-import type { AppState, Habit } from './types'
+import type { AppState, Habit, TimeOfDay } from './types'
 import { addDays, weekdayIndex } from './dates'
+import { num, tr } from './prefs'
 
 export function isDue(h: Habit, d: string): boolean {
   return d >= h.createdAt && h.days[weekdayIndex(d)]
@@ -131,31 +132,41 @@ export interface Milestone {
 }
 
 export function milestones(t: { checkins: number; perfectDays: number }, bestStreak: number): Milestone[] {
+  const checkins = (n: number) => `${num(n)} ${tr('check-ins', 'check-in')}`
   return [
-    { id: 'w', label: 'One week', icon: 'flame', color: '#ff8a5c', value: bestStreak, goal: 7 },
-    { id: 'm', label: 'Thirty days', icon: 'flame', color: '#ff8a5c', value: bestStreak, goal: 30 },
-    { id: 'h', label: 'One hundred days', icon: 'flame', color: '#ff8a5c', value: bestStreak, goal: 100 },
-    { id: 'c5', label: '500 check-ins', icon: 'check', color: '#5aa9c9', value: t.checkins, goal: 500 },
-    { id: 'c1k', label: '1,000 check-ins', icon: 'check', color: '#5aa9c9', value: t.checkins, goal: 1000 },
-    { id: 'c2k', label: '2,000 check-ins', icon: 'check', color: '#5aa9c9', value: t.checkins, goal: 2000 },
-    { id: 'p25', label: '25 perfect days', icon: 'star', color: '#8fbf8a', value: t.perfectDays, goal: 25 },
-    { id: 'p100', label: '100 perfect days', icon: 'star', color: '#8fbf8a', value: t.perfectDays, goal: 100 },
+    { id: 'w', label: tr('One week', 'Una settimana'), icon: 'flame', color: '#ff8a5c', value: bestStreak, goal: 7 },
+    { id: 'm', label: tr('Thirty days', 'Trenta giorni'), icon: 'flame', color: '#ff8a5c', value: bestStreak, goal: 30 },
+    { id: 'h', label: tr('One hundred days', 'Cento giorni'), icon: 'flame', color: '#ff8a5c', value: bestStreak, goal: 100 },
+    { id: 'c5', label: checkins(500), icon: 'check', color: '#5aa9c9', value: t.checkins, goal: 500 },
+    { id: 'c1k', label: checkins(1000), icon: 'check', color: '#5aa9c9', value: t.checkins, goal: 1000 },
+    { id: 'c2k', label: checkins(2000), icon: 'check', color: '#5aa9c9', value: t.checkins, goal: 2000 },
+    { id: 'p25', label: tr('25 perfect days', '25 giorni perfetti'), icon: 'star', color: '#8fbf8a', value: t.perfectDays, goal: 25 },
+    { id: 'p100', label: tr('100 perfect days', '100 giorni perfetti'), icon: 'star', color: '#8fbf8a', value: t.perfectDays, goal: 100 },
   ]
 }
 
 export function scheduleLabel(days: boolean[]): string {
   const n = days.filter(Boolean).length
-  if (n === 7) return 'every day'
-  if (n === 5 && days.slice(0, 5).every(Boolean)) return 'weekdays'
-  if (n === 2 && days[5] && days[6]) return 'weekends'
-  if (n === 1) return 'once a week'
-  return `${n}× a week`
+  if (n === 7) return tr('every day', 'ogni giorno')
+  if (n === 5 && days.slice(0, 5).every(Boolean)) return tr('weekdays', 'giorni feriali')
+  if (n === 2 && days[5] && days[6]) return tr('weekends', 'nel weekend')
+  if (n === 1) return tr('once a week', 'una volta a settimana')
+  return tr(`${n}× a week`, `${n} volte a settimana`)
+}
+
+export function timeLabel(t: TimeOfDay): string {
+  switch (t) {
+    case 'morning': return tr('Morning', 'Mattina')
+    case 'afternoon': return tr('Afternoon', 'Pomeriggio')
+    case 'evening': return tr('Evening', 'Sera')
+    case 'any': return tr('Any time', 'Quando vuoi')
+  }
 }
 
 export function amountLabel(h: Habit): string {
   if (h.kind === 'minutes') return `${h.target} min`
-  if (h.kind === 'count') return `${h.target} ${h.unit || 'times'}`
-  return 'once'
+  if (h.kind === 'count') return `${h.target} ${h.unit || tr('times', 'volte')}`
+  return tr('once', 'una volta')
 }
 
 export const pct = (r: number | null) => (r == null ? '–' : `${Math.round(r * 100)}`)

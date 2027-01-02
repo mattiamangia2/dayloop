@@ -12,6 +12,8 @@ export interface Habit {
   /** Unit label for count habits, e.g. "glasses". */
   unit?: string
   time: TimeOfDay
+  /** HH:MM of the reminder, in the Android app. */
+  remind?: string
   /** Scheduled weekdays, Monday first. */
   days: boolean[]
   /** YYYY-MM-DD the habit started being tracked. */

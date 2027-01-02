@@ -4,6 +4,7 @@ import android.graphics.Color;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -11,7 +12,9 @@ import java.util.List;
 /** Java copy of the rules in src/stats.ts. Keep the two in step. */
 final class Stats {
     static final class Habit {
-        String id, name, icon, kind, time;
+        String id, name, icon, kind, time, unit;
+        /** When to send a reminder, or null. */
+        LocalTime remind;
         int color;
         double target;
         boolean[] days = new boolean[7];
@@ -50,6 +53,8 @@ final class Stats {
             h.target = o.optDouble("target", 1);
             try { h.color = Color.parseColor(o.optString("color")); } catch (RuntimeException e) { h.color = Palette.ACCENT; }
             try { h.created = LocalDate.parse(o.optString("createdAt")); } catch (RuntimeException e) { h.created = today; }
+            h.unit = o.optString("unit");
+            try { h.remind = LocalTime.parse(o.optString("remind")); } catch (RuntimeException e) { h.remind = null; }
             JSONArray d = o.optJSONArray("days");
             for (int k = 0; k < 7; k++) h.days[k] = d == null || d.optBoolean(k);
             habits.add(h);
@@ -69,6 +74,9 @@ final class Stats {
         JSONObject day = logs.optJSONObject(d.toString());
         return day == null ? 0 : day.optDouble(h.id, 0);
     }
+
+    /** 5, not 5.0. */
+    static String num(double v) { return v == Math.rint(v) ? String.valueOf((long) v) : String.valueOf(v); }
 
     boolean done(LocalDate d, Habit h) { return value(d, h) >= h.target; }
 

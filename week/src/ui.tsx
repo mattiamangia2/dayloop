@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Icon } from '../../src/icons'
 import { useStore } from './store'
+import { tr } from '../../src/prefs'
 
 /** Text that turns into an input when clicked. Enter or blur saves, Escape cancels. */
 export function Editable({
   value,
   onChange,
-  placeholder = 'Add…',
+  placeholder = tr('Add…', 'Aggiungi…'),
   className = '',
   label,
 }: {
@@ -53,7 +54,7 @@ export function Editable({
     <span
       role="button"
       tabIndex={0}
-      title="Click to edit"
+      title={tr('Click to edit', 'Clicca per modificare')}
       className={`editable ${className} ${value ? '' : 'placeholder'}`}
       onClick={start}
       onKeyDown={(e) => {
@@ -119,7 +120,7 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
       <div className={`modal ${wide ? 'wide' : ''}`} role="dialog" aria-label={title}>
         <div className="modal-head">
           <h3>{title}</h3>
-          <button className="icon-btn" onClick={onClose} aria-label="Close">
+          <button className="icon-btn" onClick={onClose} aria-label={tr('Close', 'Chiudi')}>
             <Icon name="x" />
           </button>
         </div>

@@ -10,13 +10,15 @@ android {
         applicationId 'io.github.mattiamangia2.dayloop'
         minSdk 31
         targetSdk 36
-        versionCode((findProperty('versionCode') ?: '3') as int)
-        versionName((findProperty('versionName') ?: '1.2') as String)
+        versionCode((findProperty('versionCode') ?: '5') as int)
+        versionName((findProperty('versionName') ?: '1.4') as String)
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+    // Both languages in every file: the language is picked in the app, not taken from the phone.
+    bundle { language { enableSplit = false } }
     sourceSets.main.assets.srcDirs += layout.buildDirectory.dir('web').get().asFile
 }
 

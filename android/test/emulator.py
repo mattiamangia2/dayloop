@@ -94,6 +94,37 @@ def today_log():
 
 # Slow emulators show "isn't responding" pop-ups that cover everything.
 sh('settings put global hide_error_dialogs 1')
+# The taps below need a weekday: the sample habits have weekends off. On a weekend, go back to Friday.
+weekday = int(sh('date +%u').strip())
+if weekday > 5:
+    sh('settings put global auto_time 0')
+    sh('settings put global auto_time_zone 0')
+    # Just after the start, the emulator can still set its own time once more.
+    for _ in range(6):
+        sh(f'cmd alarm set-time {(int(sh("date +%s").strip()) - (weekday - 5) * 86400) * 1000}')
+        time.sleep(10)
+        if sh('date +%u').strip() == '5':
+            break
+    assert sh('date +%u').strip() == '5', 'the date did not change: ' + sh('date')
+if len(sys.argv) > 2:
+    # Update from the published version: a habit marked there is still done afterwards.
+    adb('install', '-r', sys.argv[2])
+    sh(f'am start -W -n {PKG}/.MainActivity')
+    time.sleep(10)
+    tap('^Mark Spanish lesson done$', tries=20)
+    time.sleep(2)
+    shot('00-published')
+    adb('install', '-r', sys.argv[1])
+    before = state()
+    assert today_log().get('h-span') == 1, 'the published app did not save the tap'
+    sh(f'am start -W -n {PKG}/.MainActivity')
+    time.sleep(8)
+    shot('00-updated')
+    assert state() == before, 'the update changed the habits'
+    page = web("document.body.textContent.replace(/\\s/g, '')")
+    assert '3/7' in page, f'the updated app does not show the habits: {page[:300]}'
+    print('Updated from the published app')
+    sh(f'pm clear {PKG}')
 adb('install', '-r', sys.argv[1])
 sh('settings put global window_animation_scale 0; settings put global transition_animation_scale 0')
 sh(f'am start -W -n {PKG}/.MainActivity')
@@ -180,6 +211,45 @@ press('[aria-label=Settings]')
 shot('13-week-settings')
 web("location.href = '../index.html'"); time.sleep(4)
 
+# Italian and the light theme. The widgets change language right away and keep the phone's own light or dark mode.
+sh(f'am start -W -n {PKG}/.MainActivity'); time.sleep(3)
+press('[aria-label=Settings]')
+press('.seg button', 'Italiano')
+press('.seg button', 'Chiaro')
+assert web("document.documentElement.dataset.theme") == 'light'
+shot('14-settings-it-light')
+press('.modal-head .icon-btn')
+shot('14-app-it-light')
+raw = subprocess.run(['adb', 'exec-out', 'screencap'], capture_output=True, check=True).stdout
+width = int.from_bytes(raw[:4], 'little')
+top = raw[16 + (4 * width + width // 2) * 4:][:3]
+assert min(top) > 200, f'the status bar is dark on the light theme: {list(top)}'
+# The home screen opens on the page it was left on. A second press goes to the first one.
+sh('input keyevent HOME'); time.sleep(3)
+sh('input keyevent HOME'); time.sleep(3)
+for page in range(4):
+    if any(t == 'Oggi' for t, _, _ in nodes()):
+        break
+    sh('input swipe 900 1200 150 1200 150'); time.sleep(1.5)
+find('^Oggi$')
+find('^\\d+ di \\d+ fatte$')
+find('^Pagina 1/')
+for page in range(3):
+    shot(f'14-widgets-it-{page}')
+    sh('input swipe 900 1200 150 1200 150'); time.sleep(2)
+# Auto follows the phone, also while the app is open.
+sh(f'am start -W -n {PKG}/.MainActivity'); time.sleep(3)
+press('[aria-label=Impostazioni]')
+press('.seg button', 'Auto')
+for night, theme in (('yes', None), ('no', 'light')):
+    sh(f'cmd uimode night {night}'); time.sleep(3)
+    got = web("document.documentElement.dataset.theme ?? null")
+    assert got == theme, f'auto theme with night {night}: {got}'
+    shot(f'14-auto-night-{night}')
+press('.seg button', 'English')
+press('.seg button', 'Dark')
+press('.modal-head .icon-btn')
+
 # Smaller screens give lower widgets, with less room for the tiles.
 for density in (460, 520):
     sh(f'wm density {density}'); time.sleep(6)
@@ -194,6 +264,194 @@ for density in (460, 520):
     shot(f'12-density-{density}')
     print(density, re.findall(r'appWidgetM\w+=\d+', sh('dumpsys appwidget', check=False))[-4:])
 sh('wm density reset')
+
+# ---- reminders ----
+
+
+def minute_from_now(n):
+    """(HH:MM of the phone, seconds to wait until then), at least n minutes ahead."""
+    h, m, sec = [int(v) for v in sh('date +%H:%M:%S').strip().split(':')]
+    t = h * 60 + m + n + 1
+    return f'{t // 60:02}:{t % 60:02}', (n + 1) * 60 - sec
+
+
+def fill(selector, text):
+    js = f"""(() => {{ const e = document.querySelector({json.dumps(selector)});
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(e, {json.dumps(text)});
+      e.dispatchEvent(new Event('input', {{ bubbles: true }})); return e.value }})()"""
+    got = web(js)
+    assert got == text, f'{selector}: {got}'
+    time.sleep(0.5)
+
+
+def open_app():
+    sh(f'am start -W -n {PKG}/.MainActivity')
+    time.sleep(4)
+
+
+def new_habit(name, at, kind='Yes/No'):
+    web("location.hash = '#habits'")
+    time.sleep(1.5)
+    fill('.form input.input', name)
+    press('.form .seg button', kind)
+    press('.form .presets button', 'Every day')
+    press('.reminder .btn', 'Add a reminder')
+    if at:
+        fill('.reminder input', at)
+        press('.form .btn.primary')
+        saved = [h for h in state()['habits'] if h['name'] == name]
+        assert saved and saved[0]['remind'] == at, f'the reminder was not saved: {saved}'
+
+
+def notifications():
+    out = sh('dumpsys notification --noredact')
+    return [b for b in out.split('NotificationRecord(')[1:] if b.split(' ', 1)[1].startswith(f'pkg={PKG}')]
+
+
+def open_shade():
+    """Pulls down the notifications. Going home closes them again, and on a slow emulator that can come late."""
+    for _ in range(5):
+        time.sleep(2)
+        sh('cmd statusbar expand-notifications')
+        time.sleep(3)
+        if any(re.search('^(Clear all|Manage)$', t) for t, _, _ in nodes()):
+            return
+    shot('failed')
+    raise SystemExit('The notifications did not open')
+
+
+def wait_for(text, seconds):
+    end = time.time() + seconds
+    while time.time() < end:
+        if any(text in n for n in notifications()):
+            return
+        time.sleep(2)
+    shot('failed')
+    print(sh('dumpsys alarm | grep -A4 ' + PKG, check=False)[:3000])
+    raise SystemExit(f'No reminder for {text}')
+
+
+def gone(text):
+    time.sleep(2)
+    assert not any(text in n for n in notifications()), f'the reminder for {text} is still there'
+
+
+def logged(name):
+    h = next(h for h in state()['habits'] if h['name'] == name)
+    return today_log().get(h['id'], 0)
+
+
+# Start in the morning, so nothing below crosses midnight.
+hour = int(sh('date -u +%H').strip())
+ahead = (9 - hour + 12) % 24 - 12
+zone = lambda n: 'Etc/GMT' + (f'-{n}' if n > 0 else f'+{-n}' if n < 0 else '')
+sh(f'cmd alarm set-timezone {zone(ahead)}')
+sh(f'am force-stop {PKG}')
+open_app()
+# 10 when a new hour started since the line above.
+assert int(sh('date +%H').strip()) in (9, 10), sh('date')
+
+# The first reminder asks for the permissions.
+new_habit('Drink tea', None)
+tap('^Allow$')
+open_app()
+assert web("document.querySelector('.reminder p')?.textContent ?? ''").startswith('The phone can send it'), 'no hint about late reminders'
+web("document.querySelector('.reminder').scrollIntoView({ block: 'center' })"); time.sleep(1)
+shot('15-reminder-form')
+press('.reminder p .link', 'Allow exact times')
+time.sleep(3)
+shot('15-exact-permission')
+sh(f'cmd appops set {PKG} SCHEDULE_EXACT_ALARM allow')
+sh('input keyevent BACK')
+open_app()
+assert web("document.querySelector('.reminder input') && !document.querySelector('.reminder p')"), 'the hint stayed after the permission'
+at, wait = minute_from_now(2)
+fill('.reminder input', at)
+web("document.querySelector('.reminder').scrollIntoView({ block: 'center' })"); time.sleep(1)
+shot('15-reminder-form-ok')
+press('.form .btn.primary')
+
+
+def shot_today(name):
+    web("location.hash = '#today'"); time.sleep(2)
+    web("window.scrollTo(0, 0)"); time.sleep(2)
+    shot(name)
+
+
+shot_today('16-today-before')
+
+# On time, with the phone asleep.
+sh('dumpsys battery unplug; input keyevent SLEEP'); time.sleep(2)
+print(sh('dumpsys deviceidle force-idle'))
+time.sleep(max(0, wait - 25))
+assert not notifications(), 'the reminder came too early'
+wait_for('Drink tea', 45)
+sh('dumpsys deviceidle unforce; dumpsys battery reset; input keyevent WAKEUP; wm dismiss-keyguard'); time.sleep(3)
+open_shade()
+shot('16-reminder')
+tap('^(?i:done)$')
+assert logged('Drink tea') == 1, 'the Done button did not save'
+gone('Drink tea')
+sh('cmd statusbar collapse')
+
+open_app()
+shot_today('16-today-after')
+
+# Two habits at the same time share one notification. What is done elsewhere leaves it.
+open_app()
+at, wait = minute_from_now(3)
+new_habit('Water plants', at)
+new_habit('Read pages', at, 'Count')
+sh('input keyevent HOME')
+wait_for('2 habits to do', wait + 30)
+open_shade()
+shot('16-reminder-two')
+sh('cmd statusbar collapse')
+open_app()
+web("""(() => { const s = JSON.parse(DayloopNative.getState()); const id = s.habits.find(h => h.name === 'Water plants').id;
+  const day = new Date().toLocaleDateString('sv'); (s.logs[day] ??= {})[id] = 1; DayloopNative.saveState(JSON.stringify(s));
+  window.dispatchEvent(new Event('dayloop:native-change')) })()""")
+wait_for('0 of 8', 10)
+gone('Water plants')
+sh('input keyevent HOME')
+open_shade()
+shot('16-reminder-count')
+tap('^\\+1')
+assert logged('Read pages') == 1, 'the +1 button did not save'
+wait_for('1 of 8', 10)
+sh('cmd statusbar collapse')
+
+# A new time zone moves the reminder: 90 minutes ahead here is already past two hours to the east.
+open_app()
+at, _ = minute_from_now(90)
+new_habit('Evening walk', at)
+sh('input keyevent HOME'); time.sleep(5)
+gone('Evening walk')
+sh(f'cmd alarm set-timezone {zone(ahead + 2)}')
+wait_for('Evening walk', 40)
+
+# In Italian, and after a restart of the phone.
+# The emulator goes back to UTC when it restarts, so be there already: otherwise the clock moves too.
+sh('cmd alarm set-timezone Etc/UTC')
+sh(f'am force-stop {PKG}')
+open_app()
+at, _ = minute_from_now(2)
+new_habit('Call home', at)
+press('[aria-label=Settings]')
+press('.seg button', 'Italiano')
+press('.modal-head .icon-btn')
+adb('reboot')
+time.sleep(20)
+adb('wait-for-device')
+for _ in range(90):
+    if sh('getprop sys.boot_completed', check=False).strip() == '1':
+        break
+    time.sleep(2)
+wait_for('Call home', 240)
+assert any('In programma oggi' in n and 'Fatto' in n for n in notifications()), 'the reminder is not in Italian'
+sh('input keyevent WAKEUP; wm dismiss-keyguard', check=False); time.sleep(5)
+open_shade()
+shot('17-reminder-after-restart')
 crash = [l for l in adb('logcat', '-d', '-b', 'crash').splitlines() if PKG in l]
 assert not crash, '\n'.join(crash)
 print('All good:', after)

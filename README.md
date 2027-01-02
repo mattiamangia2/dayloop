@@ -18,7 +18,7 @@ Switch between them with the **My week** button in Dayloop's top bar and the **�
 A habit tracker where every day is a loop to close.
 
 - **Today**: your day as a loop, with one segment per habit that fills as you do it. Below it, the next habit is highlighted and the others follow. Tap the check to mark one done, or use +/− for count and minutes habits. Tapping a segment works too. The week strip lets you go back and fill in past days. Finished habits fold away under **Show done**.
-- **Habits**: every habit with its schedule, the last 30 days, completion rate and current streak. Click a row to edit it, drag the handle to reorder. The form on the right adds new habits (yes/no, count or minutes; time of day; icon; colour; days).
+- **Habits**: every habit with its schedule, the last 30 days, completion rate and current streak. Click a row to edit it, drag the handle to reorder. The form on the right adds new habits (yes/no, count or minutes; time of day; icon; colour; days). In the Android app a habit can also have a reminder, with a button to mark it done from the notification.
 - **Year**: the year as a circle, one line per day, longer on full days. Tap or drag around the circle to pick a day, then open it to correct it. Filter by habit, or replay the year. It also shows streaks, month-by-month bars and milestones. **Make a poster** turns the year into a picture to share, in story or post size.
 - **Insights**: done-vs-due for the last 4 weeks, 12 weeks or year, compared with the period before. Shows week-by-week and weekday charts, a per-habit breakdown (click one to focus on it) and plain-language findings. **What helps what** shows which habits tend to get done on the same days, using up to a year of history.
 
@@ -67,6 +67,15 @@ You can do the same any time from the gear → **Start a new week**, with an opt
 
 ---
 
+## Language and theme
+
+Open **Settings** (gear icon) in either app:
+
+- **Language**: English or Italiano. The first time, it follows your phone or browser.
+- **Theme**: Auto, Light or Dark. Auto follows your phone. It starts on Dark.
+
+Both apps share the choice. What you wrote yourself, like habit names, is never translated. In the Android app the widgets use the same language, and follow the phone's own light or dark mode.
+
 ## On your phone
 
 <p align="center">
@@ -100,7 +109,7 @@ npm run build    # static site for both apps in dist/
 
 Project layout:
 
-- `src/`: Dayloop
+- `src/`: Dayloop. Texts are written next to each other in both languages: `tr('Today', 'Oggi')`, see `src/prefs.ts`
 - `week/`: Week at a Glance (`week/index.html` and `week/src/`)
 - `public/`: icons, manifests and offline workers (`public/week/` for the second app)
 - `docs/screenshots/`: the images in this README

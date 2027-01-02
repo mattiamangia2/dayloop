@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { useUI } from '../ui'
-import { MONTHS, addDays, dayOfYear, longDate } from '../dates'
+import { addDays, dayDate, dayOfYear, monthLetters, months } from '../dates'
 import { dayStats, earliest, groupLongest, groupStreak, habitLongest, habitStreak, milestones, totals } from '../stats'
 import { Icon } from '../icons'
 import { YearLoop } from '../components/YearLoop'
 import { PosterModal } from '../components/PosterModal'
+import { num, tr, usePrefs } from '../prefs'
 
 const ACCENT = '#ff8a5c'
 
 export function Year() {
   const { state } = useStore()
   const { today, openDay } = useUI()
+  const { lang } = usePrefs()
   const thisYear = Number(today.slice(0, 4))
   const first = earliest(state)
   const firstYear = first ? Number(first.slice(0, 4)) : thisYear
@@ -98,10 +100,10 @@ export function Year() {
   const posterData = useMemo(() => {
     const all = filter === 'all'
     const n = data.perfectDays
-    const facts = [`${n} ${all ? 'perfect ' : ''}day${n === 1 ? '' : 's'}${all ? '' : ' done'}`]
-    if (streakBest > 1) facts.push(`${streakBest} in a row`)
-    return { year, cells: data.cells, rate, label: all ? 'of habits done' : habits[0]?.name ?? '', facts }
-  }, [data, filter, habits, rate, streakBest, year])
+    const facts = [`${n} ${n === 1 ? tr(all ? 'perfect day' : 'day done', all ? 'giorno perfetto' : 'giorno fatto') : tr(all ? 'perfect days' : 'days done', all ? 'giorni perfetti' : 'giorni fatti')}`]
+    if (streakBest > 1) facts.push(`${streakBest} ${tr('in a row', 'di fila')}`)
+    return { year, cells: data.cells, rate, label: all ? tr('of habits done', 'di abitudini fatte') : habits[0]?.name ?? '', facts }
+  }, [data, filter, habits, rate, streakBest, year, lang])
   const closePoster = useCallback(() => setPoster(false), [])
 
   const changeYear = (y: number) => {
@@ -115,11 +117,11 @@ export function Year() {
       <div className="stack">
         <section className="year-main">
           <div className="year-switch">
-            <button className="icon-btn round" disabled={year <= firstYear} onClick={() => changeYear(year - 1)} aria-label="Previous year">
+            <button className="icon-btn round" disabled={year <= firstYear} onClick={() => changeYear(year - 1)} aria-label={tr('Previous year', 'Anno precedente')}>
               <Icon name="chevronLeft" size={18} />
             </button>
             <h1 className="title">{year}</h1>
-            <button className="icon-btn round" disabled={year >= thisYear} onClick={() => changeYear(year + 1)} aria-label="Next year">
+            <button className="icon-btn round" disabled={year >= thisYear} onClick={() => changeYear(year + 1)} aria-label={tr('Next year', 'Anno successivo')}>
               <Icon name="chevronRight" size={18} />
             </button>
           </div>
@@ -128,12 +130,12 @@ export function Year() {
             {picked ? (
               <>
                 <b className="yloop-big">{pickedValue == null ? '–' : `${Math.round(pickedValue * 100)}%`}</b>
-                <span className="dim">{longDate(picked).replace(/^(\w{3})\w*,? /, '$1 ').replace(/(\d+ \w{3})\w*$/, '$1')}</span>
+                <span className="dim">{dayDate(picked)}</span>
               </>
             ) : (
               <>
                 <b className="yloop-big">{rate == null ? '–' : `${Math.round(rate * 100)}%`}</b>
-                <span className="dim">{filter === 'all' ? 'of habits done' : habits[0]?.name}</span>
+                <span className="dim">{filter === 'all' ? tr('of habits done', 'di abitudini fatte') : habits[0]?.name}</span>
               </>
             )}
           </YearLoop>
@@ -142,28 +144,28 @@ export function Year() {
             {picked ? (
               <>
                 <button className="btn primary" onClick={() => openDay(picked)}>
-                  Open this day
+                  {tr('Open this day', 'Apri questo giorno')}
                 </button>
                 <button className="btn" onClick={() => setPicked(null)}>
-                  Back to the year
+                  {tr('Back to the year', "Torna all'anno")}
                 </button>
               </>
             ) : (
               <>
                 <button className="btn" onClick={play}>
-                  <Icon name={replay != null ? 'pause' : 'play'} size={16} /> {replay != null ? 'Stop' : 'Replay the year'}
+                  <Icon name={replay != null ? 'pause' : 'play'} size={16} /> {replay != null ? 'Stop' : tr('Replay the year', "Rivedi l'anno")}
                 </button>
                 <button className="btn primary" disabled={rate == null} onClick={() => setPoster(true)}>
-                  Make a poster
+                  {tr('Make a poster', 'Crea un poster')}
                 </button>
               </>
             )}
           </div>
-          <p className="dim year-hint">One line for each day, longer on full days. Tap the circle to pick a day.</p>
+          <p className="dim year-hint">{tr('One line for each day, longer on full days. Tap the circle to pick a day.', 'Una linea per ogni giorno, più lunga nei giorni pieni. Tocca il cerchio per scegliere un giorno.')}</p>
 
           <div className="filters">
-            <button className={`fchip ${filter === 'all' ? 'on' : ''}`} onClick={() => setFilter('all')} aria-pressed={filter === 'all'}>
-              All
+            <button className={`fchip all ${filter === 'all' ? 'on' : ''}`} onClick={() => setFilter('all')} aria-pressed={filter === 'all'}>
+              {tr('All', 'Tutte')}
             </button>
             {state.habits.map((h) => (
               <button
@@ -184,22 +186,22 @@ export function Year() {
           <div className="bubbles">
             <div className="bubble" style={{ ['--c' as string]: 'var(--accent)' }}>
               <b>{data.perfectDays}</b>
-              <span>{filter === 'all' ? 'perfect days' : 'days done'}</span>
+              <span>{filter === 'all' ? data.perfectDays === 1 ? tr('perfect day', 'giorno perfetto') : tr('perfect days', 'giorni perfetti') : data.perfectDays === 1 ? tr('day done', 'giorno fatto') : tr('days done', 'giorni fatti')}</span>
             </div>
             <div className="bubble" style={{ ['--c' as string]: 'var(--amber)' }}>
               <b>{streakNow ?? streakBest}</b>
-              <span>{streakNow == null ? 'best in a row' : 'in a row now'}</span>
+              <span>{streakNow == null ? tr('best in a row', 'serie migliore') : tr('in a row now', 'di fila adesso')}</span>
             </div>
             <div className="bubble" style={{ ['--c' as string]: 'var(--good)' }}>
               <b>{bestMonth ? `${Math.round(bestMonth.r * 100)}%` : '–'}</b>
-              <span>{bestMonth ? `${MONTHS[bestMonth.i]}, best month` : 'best month'}</span>
+              <span>{bestMonth ? tr(`${months()[bestMonth.i]}, best month`, `${months()[bestMonth.i]}, mese migliore`) : tr('best month', 'mese migliore')}</span>
             </div>
           </div>
         </section>
 
         <section className="panel milestones">
           <div className="ms-head">
-            <div className="kicker">Milestones</div>
+            <div className="kicker">{tr('Milestones', 'Traguardi')}</div>
             <b className="num xl">
               {ms.filter((m) => m.value >= m.goal).length}
               <small className="dim">/{ms.length}</small>
@@ -209,7 +211,7 @@ export function Year() {
             {ms.map((m) => {
               const got = m.value >= m.goal
               return (
-                <div key={m.id} className={`ms ${got ? 'got' : ''}`} title={got ? 'Unlocked' : `${m.value.toLocaleString()} / ${m.goal.toLocaleString()}`}>
+                <div key={m.id} className={`ms ${got ? 'got' : ''}`} title={got ? tr('Unlocked', 'Raggiunto') : `${num(m.value)} / ${num(m.goal)}`}>
                   <span className="ms-badge" style={{ background: got ? m.color : undefined }}>
                     <Icon name={got ? m.icon : 'lock'} size={16} stroke={2.4} />
                   </span>
@@ -228,41 +230,41 @@ export function Year() {
 
       <aside className="side">
         <div className="panel ystats">
-          <div className="kicker">{filter === 'all' ? 'All habits' : habits[0]?.name}</div>
+          <div className="kicker">{filter === 'all' ? tr('All habits', 'Tutte le abitudini') : habits[0]?.name}</div>
           <div className="ystat">
             <div>
-              <span className="dim small">Longest streak</span>
+              <span className="dim small">{tr('Longest streak', 'Serie più lunga')}</span>
               <b className="num xl">
-                {streakBest} <small className="dim">days</small>
+                {streakBest} <small className="dim">{streakBest === 1 ? tr('day', 'giorno') : tr('days', 'giorni')}</small>
               </b>
             </div>
           </div>
           <div className="ystat">
             <div>
-              <span className="dim small">Check-ins</span>
+              <span className="dim small">{tr('Check-ins', 'Check-in')}</span>
               <b className="num xl">
-                {data.done.toLocaleString()} <small className="dim">of {data.due.toLocaleString()} due</small>
+                {num(data.done)} <small className="dim">{tr(`of ${num(data.due)} due`, `su ${num(data.due)} previsti`)}</small>
               </b>
             </div>
           </div>
           <div className="ystat">
             <div>
-              <span className="dim small">Days tracked</span>
+              <span className="dim small">{tr('Days tracked', 'Giorni seguiti')}</span>
               <b className="num xl">
-                {data.trackedDays} <small className="dim">since {year === thisYear && first && first > y0 ? 'you started' : 'Jan 1'}</small>
+                {data.trackedDays} <small className="dim">{year === thisYear && first && first > y0 ? tr('since you started', "dall'inizio") : tr('since Jan 1', 'dal 1 gen')}</small>
               </b>
             </div>
           </div>
         </div>
         <div className="panel">
-          <div className="kicker">Month by month</div>
+          <div className="kicker">{tr('Month by month', 'Mese per mese')}</div>
           <div className="mbars" style={{ ['--c' as string]: color }}>
             {data.months.map((m, i) => {
               const r = m.due ? m.done / m.due : 0
               return (
-                <div key={i} className="mbar" title={`${MONTHS[i]}: ${m.due ? Math.round(r * 100) + '%' : 'nothing due'}`}>
+                <div key={i} className="mbar" title={`${months()[i]}: ${m.due ? Math.round(r * 100) + '%' : tr('nothing due', 'niente in programma')}`}>
                   <i style={{ height: `${r * 100}%`, opacity: m.due ? 0.45 + r * 0.55 : 0 }} />
-                  <span className="kicker">{MONTHS[i][0]}</span>
+                  <span className="kicker">{monthLetters()[i]}</span>
                 </div>
               )
             })}

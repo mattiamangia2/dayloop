@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useStore } from './store'
 import { Modal } from './ui'
 import type { Bin } from './types'
+import { tr } from '../../src/prefs'
 
 type Choice = Bin | 'go' | 'skip'
 
@@ -47,12 +48,15 @@ export function Sorter({ onClose }: { onClose: () => void }) {
   const focus = state.cards.find((c) => c.type === 'focus')
 
   return (
-    <Modal title={finished ? 'Done' : `Sorting ${i + 1} of ${queue.length}`} onClose={onClose} wide>
+    <Modal title={finished ? tr('Done', 'Fatto') : tr(`Sorting ${i + 1} of ${queue.length}`, `${i + 1} di ${queue.length} da ordinare`)} onClose={onClose} wide>
       {finished || !shot ? (
         <div className="sorted">
-          <p className="sorted-big">Camera roll, sorted.</p>
+          <p className="sorted-big">{tr('Camera roll, sorted.', 'Galleria in ordine.')}</p>
           <p className="dim">
-            {tally.recipe} recipe{tally.recipe === 1 ? '' : 's'} saved, {tally.keep} kept, {tally.go} let go.
+            {tr(
+              `${tally.recipe} recipe${tally.recipe === 1 ? '' : 's'} saved, ${tally.keep} kept, ${tally.go} let go.`,
+              `Ricette: ${tally.recipe}. Conservati: ${tally.keep}. Eliminati: ${tally.go}.`,
+            )}
           </p>
           <div className="form-foot">
             {focus && focus.type === 'focus' && !focus.done && (
@@ -66,12 +70,12 @@ export function Sorter({ onClose }: { onClose: () => void }) {
                   onClose()
                 }}
               >
-                Tick off tonight's one thing
+                {tr("Tick off tonight's one thing", 'Segna come fatta la cosa di stasera')}
               </button>
             )}
             <span className="grow" />
             <button className="pill dark" onClick={onClose}>
-              Close
+              {tr('Close', 'Chiudi')}
             </button>
           </div>
         </div>
@@ -81,20 +85,20 @@ export function Sorter({ onClose }: { onClose: () => void }) {
             <span style={{ width: `${(i / queue.length) * 100}%` }} />
           </div>
           <img className="sorter-img" src={shot.img} alt="" />
-          <input className="sorter-caption" value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="Caption (optional): Gift idea, Pie recipe…" aria-label="Caption" />
+          <input className="sorter-caption" value={caption} onChange={(e) => setCaption(e.target.value)} placeholder={tr('Caption (optional): Gift idea, Pie recipe…', 'Didascalia (facoltativa): Idea regalo…')} aria-label={tr('Caption', 'Didascalia')} />
           <div className="sort-btns">
             <button className="sort recipe" onClick={() => choose('recipe')}>
-              Recipe <kbd>R</kbd>
+              {tr('Recipe', 'Ricetta')} <kbd>R</kbd>
             </button>
             <button className="sort keep" onClick={() => choose('keep')}>
-              Keep <kbd>K</kbd>
+              {tr('Keep', 'Conserva')} <kbd>K</kbd>
             </button>
             <button className="sort go" onClick={() => choose('go')}>
-              Let go <kbd>L</kbd>
+              {tr('Let go', 'Elimina')} <kbd>L</kbd>
             </button>
           </div>
           <button className="link skip" onClick={() => choose('skip')}>
-            Skip for now →
+            {tr('Skip for now', 'Salta per ora')} →
           </button>
         </div>
       )}
