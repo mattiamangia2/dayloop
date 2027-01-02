@@ -1,6 +1,6 @@
 """Installs the app on a running emulator, adds every widget through the app's own button, and taps habits.
 Screenshots go to android/test/shots. Exits with an error if a step fails."""
-import html, json, os, re, subprocess, sys, time
+import atexit, html, json, os, re, subprocess, sys, time
 
 PKG = 'io.github.mattiamangia2.dayloop'
 SHOTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'shots')
@@ -91,6 +91,14 @@ def today_log():
     day = sh('date +%Y-%m-%d').strip()
     return s['logs'].get(day, {})
 
+
+def why_it_stopped():
+    """Printed at the end of every run: crashes, and why Android stopped the app."""
+    print('Crashes:', sh('logcat -d -b crash | tail -40', check=False))
+    print('Stops:', sh(f'dumpsys activity exit-info {PKG} | grep -E "timestamp|reason|description" | head -24', check=False))
+
+
+atexit.register(why_it_stopped)
 
 # Slow emulators show "isn't responding" pop-ups that cover everything.
 sh('settings put global hide_error_dialogs 1')
