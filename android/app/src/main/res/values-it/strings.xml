@@ -40,6 +40,7 @@
     <string name="mark_done">Fatto</string>
 
     <string name="no_files_app">Nessuna app trovata per salvare i file</string>
+    <string name="no_calendar_app">Nessuna app calendario trovata</string>
     <string name="picture_failed">Non riesco a salvare l\'immagine</string>
     <string name="backup_saved">Backup salvato</string>
     <string name="file_failed">Non riesco a salvare il file</string>

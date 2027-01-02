@@ -3,7 +3,7 @@ import { native } from '../native'
 import { tr } from '../prefs'
 import type { TimeOfDay } from '../types'
 
-const START: Record<TimeOfDay, string> = { morning: '08:00', afternoon: '14:00', evening: '20:00', any: '09:00' }
+export const START: Record<TimeOfDay, string> = { morning: '08:00', afternoon: '14:00', evening: '20:00', any: '09:00' }
 
 /** The reminder time of a habit. Only the Android app can send reminders. */
 export function Reminder({ time, value, onChange }: { time: TimeOfDay; value?: string; onChange: (v?: string) => void }) {

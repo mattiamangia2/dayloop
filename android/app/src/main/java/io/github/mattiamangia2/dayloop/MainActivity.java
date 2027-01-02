@@ -1,5 +1,6 @@
 package io.github.mattiamangia2.dayloop;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.appwidget.AppWidgetManager;
@@ -42,7 +43,7 @@ public final class MainActivity extends Activity {
     static final String VIEW = "view";
     /** Reserved by Google for in-app pages; it never goes to the network. */
     private static final String HOST = "appassets.androidplatform.net";
-    private static final int PICK = 1, SAVE = 2, NOTIFY = 3;
+    private static final int PICK = 1, SAVE = 2, ASK = 3;
 
     private static WeakReference<MainActivity> live = new WeakReference<>(null);
 
@@ -157,6 +158,26 @@ public final class MainActivity extends Activity {
             });
         }
 
+        @JavascriptInterface public boolean calendarAllowed() { return Agenda.allowed(MainActivity.this); }
+
+        @JavascriptInterface public void allowCalendar() {
+            runOnUiThread(() -> ask(Manifest.permission.READ_CALENDAR, 31,
+                    new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null))));
+        }
+
+        @JavascriptInterface public String calendars() { return Agenda.calendars(MainActivity.this); }
+
+        @JavascriptInterface public String events(String day) { return Agenda.events(MainActivity.this, day); }
+
+        /** Opens the calendar app on a new event. The person saves it there. */
+        @JavascriptInterface public void addToCalendar(String habit) {
+            Intent i = Agenda.insert(habit);
+            if (i == null) return;
+            runOnUiThread(() -> {
+                try { startActivity(i); } catch (ActivityNotFoundException e) { toast(R.string.no_calendar_app); }
+            });
+        }
+
         @JavascriptInterface public boolean isNight() { return night(getResources().getConfiguration()); }
 
         @JavascriptInterface public void setLook(String lang, boolean light) {
@@ -215,16 +236,20 @@ public final class MainActivity extends Activity {
     }
 
     private void askToNotify() {
-        String p = "android.permission.POST_NOTIFICATIONS";
+        ask("android.permission.POST_NOTIFICATIONS", 33,
+                new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
+    }
+
+    /** After a clear no, Android doesn't show the question again: only a page in its settings can change it. */
+    private void ask(String permission, int since, Intent settings) {
         SharedPreferences asked = getPreferences(MODE_PRIVATE);
-        // After a clear no, Android doesn't show the question again: only its settings page can change it.
-        boolean canAsk = Build.VERSION.SDK_INT >= 33 && checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED
-                && (!asked.getBoolean(p, false) || shouldShowRequestPermissionRationale(p));
+        boolean canAsk = Build.VERSION.SDK_INT >= since && checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED
+                && (!asked.getBoolean(permission, false) || shouldShowRequestPermissionRationale(permission));
         if (canAsk) {
-            asked.edit().putBoolean(p, true).apply();
-            requestPermissions(new String[] {p}, NOTIFY);
+            asked.edit().putBoolean(permission, true).apply();
+            requestPermissions(new String[] {permission}, ASK);
         } else {
-            open(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
+            open(settings);
         }
     }
 

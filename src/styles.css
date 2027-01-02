@@ -336,6 +336,15 @@ button.round-btn:active { transform: scale(0.92); }
 .reminder { display: flex; flex-direction: column; gap: 12px; }
 .reminder p { margin: 0; }
 .reminder p .link { font-size: inherit; }
+.agenda { display: flex; flex-direction: column; gap: 10px; padding: 16px 20px; margin-bottom: 14px; }
+.agenda-row { display: flex; align-items: center; gap: 10px; }
+.agenda-row i, .agenda-pick i { width: 10px; height: 10px; border-radius: 99px; flex: none; }
+.agenda-row b { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agenda-row span { font-size: 14px; white-space: nowrap; }
+.agenda-row.over { opacity: 0.55; }
+.agenda .link { align-self: flex-start; font-size: 14px; }
+.widget-row.agenda-pick { padding: 12px 16px; min-height: 52px; }
+.agenda-pick svg { color: var(--accent-text); flex: none; }
 .day-toggles { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
 .day-toggles button {
   height: 50px; border-radius: 99px; font-size: 13px; font-weight: 600; background: var(--panel-2); color: var(--dim);

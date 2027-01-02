@@ -10,6 +10,14 @@ interface NativeBridge {
   reminderStatus?: () => 'ok' | 'late' | 'off'
   /** Ask for the permission that is missing. */
   allowReminders?: () => void
+  /** May Dayloop read the phone's calendars? */
+  calendarAllowed?: () => boolean
+  allowCalendar?: () => void
+  /** JSON lists, see src/agenda.ts. */
+  calendars?: () => string
+  events?: (day: string) => string
+  /** Opens a new event in the calendar app: JSON with name, time (HH:MM), minutes, days. */
+  addToCalendar?: (habit: string) => void
   /** Is the phone in dark mode? */
   isNight?: () => boolean
   /** Language for the widgets, and light or dark system bars. */

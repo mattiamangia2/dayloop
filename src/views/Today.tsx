@@ -7,6 +7,7 @@ import { dayStats, groupLongest, groupStreak, habitStreak, isDue, milestones, sc
 import { Icon } from '../icons'
 import { Loop } from '../components/Loop'
 import { Ring } from '../components/Ring'
+import { TodayEvents } from '../components/Agenda'
 import { num, tr } from '../prefs'
 
 const TIME_ORDER = { morning: 0, afternoon: 1, any: 2, evening: 3 }
@@ -154,6 +155,7 @@ export function Today() {
       </section>
 
       <section className="today-list">
+        {isToday && <TodayEvents day={today} />}
         {state.habits.length === 0 ? (
           <div className="empty">
             <h2>{tr('Start your first habit', 'Inizia la tua prima abitudine')}</h2>

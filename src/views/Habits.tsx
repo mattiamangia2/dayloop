@@ -7,7 +7,7 @@ import { amountLabel, habitStreak, isDue, rangeStats, scheduleLabel, timeLabel, 
 import { HABIT_ICONS, Icon } from '../icons'
 import { tr } from '../prefs'
 import { native } from '../native'
-import { Reminder } from '../components/Reminder'
+import { Reminder, START } from '../components/Reminder'
 
 /** Sunset habit colours. */
 export const COLORS = ['#ff8a5c', '#f2b54a', '#e86a8a', '#9b6bd6', '#8fbf8a', '#5aa9c9', '#e0c9a6', '#d65a3a']
@@ -376,6 +376,14 @@ export function Habits({ newSignal }: { newSignal: number }) {
           </div>
 
           <Reminder time={draft.time} value={draft.remind} onChange={(t) => set('remind', t)} />
+          {editing && !problem && native?.addToCalendar && (
+            <button
+              className="btn block"
+              onClick={() => native?.addToCalendar?.(JSON.stringify({ name: draft.name.trim(), time: draft.remind ?? START[draft.time], minutes: draft.kind === 'minutes' ? draft.target : 15, days: draft.days }))}
+            >
+              <Icon name="calendar" size={16} /> {tr('Add to calendar', 'Aggiungi al calendario')}
+            </button>
+          )}
 
           <button className="btn primary block" onClick={submit} disabled={!!problem}>
             {problem ?? (editing ? tr('Save changes', 'Salva modifiche') : tr('Add habit', 'Aggiungi abitudine'))}
