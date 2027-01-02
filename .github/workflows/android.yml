@@ -64,15 +64,16 @@ jobs:
           name: screenshots
           path: android/test/shots
           if-no-files-found: ignore
-      - name: Keep the newest test build as a draft release
+      - name: Keep the newest test build of this branch as a draft release
         if: always() && github.actor != 'dependabot[bot]' && github.event.pull_request.head.repo.fork != true
         env:
           GH_TOKEN: ${{ github.token }}
+          TITLE: Test build ${{ github.head_ref || github.ref_name }}
         run: |
-          for id in $(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.draft and .name == "Test build") | .id'); do
+          for id in $(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.draft and .name == env.TITLE) | .id'); do
             gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
           done
           mkdir -p android/test/shots out
           (cd android/test/shots && zip -qr "$GITHUB_WORKSPACE/out/screenshots.zip" .) || true
           cp android/app/build/outputs/apk/release/*.apk out/dayloop-unsigned.apk || true
-          gh release create "test-build" out/* --draft --title "Test build" --notes "Unsigned build of $GITHUB_SHA. Only collaborators can see this draft."
+          gh release create "test-build" out/* --draft --title "$TITLE" --notes "Unsigned build of $GITHUB_SHA. Only collaborators can see this draft."

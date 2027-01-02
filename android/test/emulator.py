@@ -480,7 +480,14 @@ shot('18-calendar-button')
 adb('logcat', '-c')
 press('.form > .btn', ' Add to calendar')
 time.sleep(5)
+for _ in range(5):  # first start of Google Calendar
+    intro = [b for t, d, b in nodes() if re.search('(?i)^(got it|next|skip|not now|next page)$', t or d)]
+    if not intro:
+        break
+    sh(f'input tap {(intro[0][0] + intro[0][2]) // 2} {(intro[0][1] + intro[0][3]) // 2}')
+    time.sleep(3)
 shot('18-calendar-app')
+print('Calendar screen:', [t or d for t, d, _ in nodes() if t or d][:40])
 print('Calendar app:', sh('dumpsys activity activities | grep -m2 -i resumed', check=False), sh("logcat -d | grep -m3 'vnd.android.cursor\\|action.INSERT'", check=False))
 
 # In Italian, and after a restart of the phone.
