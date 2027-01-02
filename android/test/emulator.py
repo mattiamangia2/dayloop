@@ -426,6 +426,9 @@ sh(f'cmd alarm set-timezone {zone(ahead + 2)}')
 wait_for('Evening walk', 40)
 
 # In Italian, and after a restart of the phone.
+# The emulator goes back to UTC when it restarts, so be there already: otherwise the clock moves too.
+sh('cmd alarm set-timezone Etc/UTC')
+sh(f'am force-stop {PKG}')
 open_app()
 at, _ = minute_from_now(2)
 new_habit('Call home', at)
