@@ -484,6 +484,9 @@ shot('18-calendar-app')
 print('Calendar app:', sh('dumpsys activity activities | grep -m2 -i resumed', check=False), sh("logcat -d | grep -m3 'vnd.android.cursor\\|action.INSERT'", check=False))
 
 # In Italian, and after a restart of the phone.
+# The emulator goes back to UTC when it restarts, so be there already: otherwise the clock moves too.
+sh('cmd alarm set-timezone Etc/UTC')
+sh(f'am force-stop {PKG}')
 open_app()
 at, _ = minute_from_now(2)
 new_habit('Call home', at)
