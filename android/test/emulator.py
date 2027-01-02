@@ -98,8 +98,13 @@ sh('settings put global hide_error_dialogs 1')
 weekday = int(sh('date +%u').strip())
 if weekday > 5:
     sh('settings put global auto_time 0')
-    sh(f'cmd alarm set-time {(int(sh("date +%s").strip()) - (weekday - 5) * 86400) * 1000}')
-    time.sleep(2)
+    sh('settings put global auto_time_zone 0')
+    # Just after the start, the emulator can still set its own time once more.
+    for _ in range(6):
+        sh(f'cmd alarm set-time {(int(sh("date +%s").strip()) - (weekday - 5) * 86400) * 1000}')
+        time.sleep(10)
+        if sh('date +%u').strip() == '5':
+            break
     assert sh('date +%u').strip() == '5', 'the date did not change: ' + sh('date')
 if len(sys.argv) > 2:
     # Update from the published version: a habit marked there is still done afterwards.
