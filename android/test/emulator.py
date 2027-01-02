@@ -94,6 +94,13 @@ def today_log():
 
 # Slow emulators show "isn't responding" pop-ups that cover everything.
 sh('settings put global hide_error_dialogs 1')
+# The taps below need a weekday: the sample habits have weekends off. On a weekend, go back to Friday.
+weekday = int(sh('date +%u').strip())
+if weekday > 5:
+    sh('settings put global auto_time 0')
+    sh(f'cmd alarm set-time {(int(sh("date +%s").strip()) - (weekday - 5) * 86400) * 1000}')
+    time.sleep(2)
+    assert sh('date +%u').strip() == '5', 'the date did not change: ' + sh('date')
 if len(sys.argv) > 2:
     # Update from the published version: a habit marked there is still done afterwards.
     adb('install', '-r', sys.argv[2])
