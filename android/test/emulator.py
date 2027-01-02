@@ -303,6 +303,18 @@ def notifications():
     return [b for b in out.split('NotificationRecord(')[1:] if b.split(' ', 1)[1].startswith(f'pkg={PKG}')]
 
 
+def open_shade():
+    """Pulls down the notifications. Going home closes them again, and on a slow emulator that can come late."""
+    for _ in range(5):
+        time.sleep(2)
+        sh('cmd statusbar expand-notifications')
+        time.sleep(3)
+        if any(re.search('^(Clear all|Manage)$', t) for t, _, _ in nodes()):
+            return
+    shot('failed')
+    raise SystemExit('The notifications did not open')
+
+
 def wait_for(text, seconds):
     end = time.time() + seconds
     while time.time() < end:
@@ -370,7 +382,7 @@ time.sleep(max(0, wait - 25))
 assert not notifications(), 'the reminder came too early'
 wait_for('Drink tea', 45)
 sh('dumpsys deviceidle unforce; dumpsys battery reset; input keyevent WAKEUP; wm dismiss-keyguard'); time.sleep(3)
-sh('cmd statusbar expand-notifications'); time.sleep(3)
+open_shade()
 shot('16-reminder')
 tap('^(?i:done)$')
 assert logged('Drink tea') == 1, 'the Done button did not save'
@@ -387,7 +399,7 @@ new_habit('Water plants', at)
 new_habit('Read pages', at, 'Count')
 sh('input keyevent HOME')
 wait_for('2 habits to do', wait + 30)
-sh('cmd statusbar expand-notifications'); time.sleep(3)
+open_shade()
 shot('16-reminder-two')
 sh('cmd statusbar collapse')
 open_app()
@@ -397,7 +409,7 @@ web("""(() => { const s = JSON.parse(DayloopNative.getState()); const id = s.hab
 wait_for('0 of 8', 10)
 gone('Water plants')
 sh('input keyevent HOME')
-sh('cmd statusbar expand-notifications'); time.sleep(3)
+open_shade()
 shot('16-reminder-count')
 tap('^\\+1')
 assert logged('Read pages') == 1, 'the +1 button did not save'
@@ -488,7 +500,7 @@ for _ in range(90):
 wait_for('Call home', 240)
 assert any('In programma oggi' in n and 'Fatto' in n for n in notifications()), 'the reminder is not in Italian'
 sh('input keyevent WAKEUP; wm dismiss-keyguard', check=False); time.sleep(5)
-sh('cmd statusbar expand-notifications'); time.sleep(3)
+open_shade()
 shot('17-reminder-after-restart')
 crash = [l for l in adb('logcat', '-d', '-b', 'crash').splitlines() if PKG in l]
 assert not crash, '\n'.join(crash)
