@@ -94,6 +94,25 @@ def today_log():
 
 # Slow emulators show "isn't responding" pop-ups that cover everything.
 sh('settings put global hide_error_dialogs 1')
+if len(sys.argv) > 2:
+    # Update from the published version: a habit marked there is still done afterwards.
+    adb('install', '-r', sys.argv[2])
+    sh(f'am start -W -n {PKG}/.MainActivity')
+    time.sleep(10)
+    tap('^Mark Spanish lesson done$', tries=20)
+    time.sleep(2)
+    shot('00-published')
+    adb('install', '-r', sys.argv[1])
+    before = state()
+    assert today_log().get('h-span') == 1, 'the published app did not save the tap'
+    sh(f'am start -W -n {PKG}/.MainActivity')
+    time.sleep(8)
+    shot('00-updated')
+    assert state() == before, 'the update changed the habits'
+    page = web("document.body.textContent.replace(/\\s/g, '')")
+    assert '3/7' in page, f'the updated app does not show the habits: {page[:300]}'
+    print('Updated from the published app')
+    sh(f'pm clear {PKG}')
 adb('install', '-r', sys.argv[1])
 sh('settings put global window_animation_scale 0; settings put global transition_animation_scale 0')
 sh(f'am start -W -n {PKG}/.MainActivity')
